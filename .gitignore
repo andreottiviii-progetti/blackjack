@@ -1,0 +1,8 @@
+base/
+fonti/
+CLAUDE.md
+JOURNAL.md
+.claude/
+node_modules/
+__pycache__/
+*.log

@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#285e43">
+<meta name="description" content="Allenamento di blackjack con soldi finti: strategia, esame, tabella e conteggio delle carte.">
+<title>Allenamento Blackjack</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --felt: #2e6a4c;
+    --felt-2: #285e43;
+    --solid: #234f39;
+    --ink: #ffffff;
+    --ink-soft: #e3efe8;
+    --panel: rgba(255,255,255,0.12);
+    --panel-border: rgba(255,255,255,0.28);
+    --active-border: #f2c14e;
+    --card-bg: #ffffff;
+    --card-ink: #1b1b1b;
+    --card-red: #c0262d;
+    --good-bg: #e6f6ea;
+    --good-ink: #12502a;
+    --good-border: #2f9e57;
+    --bad-bg: #fdecea;
+    --bad-ink: #7a1a14;
+    --bad-border: #d2473c;
+    --info-bg: #fff6dc;
+    --info-ink: #3d2e00;
+    --info-border: #d9a921;
+    --btn-hit: #f2c14e;
+    --btn-hit-ink: #2a2000;
+    --btn-stand: #ffffff;
+    --btn-stand-ink: #163a28;
+    --btn-split: #9fd3ff;
+    --btn-split-ink: #0b2a44;
+    --btn-double: #8fe3b0;
+    --btn-double-ink: #0a2e1a;
+    --btn-sur: #ffb4a8;
+    --btn-sur-ink: #4a0f0a;
+    --bar-track: rgba(255,255,255,0.2);
+    --bar-neutral: #f2c14e;
+    --bar-good: #7be0a2;
+    --bar-mid: #d9e3dd;
+    --bar-bad: #ff9a8c;
+    --cell-C: #f2c14e; --cell-C-ink: #2a2000;
+    --cell-S: #ffffff; --cell-S-ink: #163a28;
+    --cell-R: #8fe3b0; --cell-R-ink: #0a2e1a;
+    --cell-D: #9fd3ff; --cell-D-ink: #0b2a44;
+    --cell-A: #ffb4a8; --cell-A-ink: #4a0f0a;
+    --cw: 56px;
+    --tabs-h: 58px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --felt: #12301f;
+      --felt-2: #0e2719;
+      --solid: #133022;
+      --ink: #f1f5f2;
+      --ink-soft: #c4d6cb;
+      --panel: rgba(255,255,255,0.07);
+      --panel-border: rgba(255,255,255,0.24);
+      --active-border: #e8b941;
+      --card-bg: #f4f1ea;
+      --card-ink: #161616;
+      --card-red: #b3242a;
+      --good-bg: #173d27;
+      --good-ink: #d6f5df;
+      --good-border: #4cc27a;
+      --bad-bg: #4a1a17;
+      --bad-ink: #ffe0dc;
+      --bad-border: #ef6b5f;
+      --info-bg: #3a3012;
+      --info-ink: #fff0c4;
+      --info-border: #c9a227;
+      --btn-hit: #e8b941;
+      --btn-hit-ink: #221a00;
+      --btn-stand: #e9efe9;
+      --btn-stand-ink: #0f2a1b;
+      --btn-split: #7cbcf0;
+      --btn-split-ink: #06203a;
+      --btn-double: #6fcf94;
+      --btn-double-ink: #06210f;
+      --btn-sur: #f0948a;
+      --btn-sur-ink: #3a0b07;
+      --bar-track: rgba(255,255,255,0.14);
+      --bar-neutral: #e8b941;
+      --bar-good: #4cc27a;
+      --bar-mid: #9fb3a8;
+      --bar-bad: #ef6b5f;
+      --cell-C: #e8b941; --cell-C-ink: #221a00;
+      --cell-S: #e9efe9; --cell-S-ink: #0f2a1b;
+      --cell-R: #6fcf94; --cell-R-ink: #06210f;
+      --cell-D: #7cbcf0; --cell-D-ink: #06203a;
+      --cell-A: #f0948a; --cell-A-ink: #3a0b07;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: radial-gradient(ellipse at 50% 0%, var(--felt) 0%, var(--felt-2) 75%) fixed;
+    background-color: var(--felt-2);
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+  }
+  [hidden] { display: none !important; }
+  button, select, input { font: inherit; }
+  h1, h2, h3 { line-height: 1.2; }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  h3 { font-size: 17px; margin: 14px 0 6px; }
+  p { margin: 6px 0; }
+  a { color: var(--ink); }
+  button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, .cell:focus-visible {
+    outline: 3px solid #ffd76a; outline-offset: 2px;
+  }
+
+  .app { max-width: 560px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(var(--tabs-h) + 28px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); }
+
+  /* ---------- intestazione ---------- */
+  .top { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title bank" "rules rules"; gap: 6px 10px; align-items: center; }
+  .top h1 { grid-area: title; font-size: 19px; margin: 0; font-weight: 700; }
+  .bank { grid-area: bank; text-align: right; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .bank small { display: block; font-weight: 500; font-size: 16px; color: var(--ink-soft); }
+  .ctl { display: flex; align-items: center; gap: 8px; min-width: 0; grid-area: rules; }
+  .ctl label { color: var(--ink-soft); white-space: nowrap; }
+  select {
+    min-width: 0; font-size: 16px; padding: 6px 10px; min-height: 48px; border-radius: 10px;
+    border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink);
+  }
+  .ctl select { flex: 1; }
+  select option { color: #111; background: #fff; }
+
+  .reminder { margin-top: 10px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--info-border); background: var(--info-bg); color: var(--info-ink); display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .reminder p { margin: 0; }
+
+  /* ---------- schede ---------- */
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    background: var(--solid); border-top: 2px solid var(--panel-border);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .tabs button {
+    min-height: var(--tabs-h); padding: 4px 1px; border: none; background: transparent; color: var(--ink-soft);
+    font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; border-top: 4px solid transparent; letter-spacing: -0.2px;
+  }
+  .tabs button[aria-current="page"] { color: var(--ink); border-top-color: var(--active-border); background: var(--panel); font-weight: 800; }
+  .tab { margin-top: 12px; }
+
+  /* ---------- tavolo ---------- */
+  .felt { border: 1px solid var(--panel-border); border-radius: 16px; padding: 10px 12px 12px; background: rgba(0,0,0,0.08); }
+  .area + .area { margin-top: 8px; }
+  .area-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; min-height: 26px; }
+  .area-title { font-size: 16px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 1px; }
+  .total { font-size: 18px; font-weight: 700; text-align: right; }
+  .total small { font-weight: 500; font-size: 16px; color: var(--ink-soft); display: block; }
+  .hand { display: flex; flex-wrap: nowrap; gap: 8px; min-height: calc(var(--cw) * 1.45); }
+  .hand.many .card + .card { margin-left: calc(var(--cw) * -0.42); }
+  .hand.many { gap: 0; }
+  .hands { display: grid; gap: 8px; }
+  .hands.multi { grid-template-columns: repeat(2, minmax(0, 1fr)); --cw: 44px; }
+  .hands.multi.n3, .hands.multi.n4 { --cw: 40px; }
+  .pblock { border: 2px solid transparent; border-radius: 12px; min-width: 0; }
+  .hands.multi .pblock { border-color: var(--panel-border); background: var(--panel); opacity: 0.65; padding: 4px 8px 8px; transition: opacity 0.2s; }
+  .hands.multi .pblock.active { border-color: var(--active-border); opacity: 1; }
+  .hands.multi.over .pblock { opacity: 1; }
+  .hands.multi .area-head { flex-wrap: wrap; gap: 0 6px; }
+  .hands.multi .total { font-size: 16px; }
+  .hands.multi .total small { display: inline; }
+  .hlabel { font-size: 16px; color: var(--ink-soft); }
+  .badge { font-size: 16px; font-weight: 700; }
+  .card {
+    width: var(--cw); height: calc(var(--cw) * 1.45); border-radius: calc(var(--cw) * 0.12);
+    background: var(--card-bg); color: var(--card-ink); box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    position: relative; font-weight: 700; flex: 0 0 auto;
+  }
+  .card.new { animation: deal 0.35s ease-out both; }
+  .card.red { color: var(--card-red); }
+  .card .corner { position: absolute; top: 3px; left: 5px; font-size: max(16px, calc(var(--cw) * 0.27)); line-height: 1.02; text-align: center; }
+  .card .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * 0.5); padding-top: calc(var(--cw) * 0.22); }
+  .card.back { background: repeating-linear-gradient(45deg, #8c2b2b 0 6px, #a53a3a 6px 12px); border: 4px solid var(--card-bg); }
+  .card.flip { animation: flip 0.45s ease-out both; }
+  .card.sideways { transform: rotate(90deg); margin: 0 calc(var(--cw) * 0.3); }
+  .card.big { --cw: 84px; }
+  @keyframes deal { from { opacity: 0; transform: translateY(-14px) scale(0.92); } to { opacity: 1; transform: none; } }
+  @keyframes flip { from { transform: rotateY(90deg); } to { transform: rotateY(0deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .card.new, .card.flip { animation: none; }
+    .pblock { transition: none !important; }
+  }
+  .info { margin: 8px 0 0; min-height: 1.5em; color: var(--ink-soft); }
+
+  /* ---------- riquadri ---------- */
+  .box, .panel {
+    border-radius: 12px; padding: 10px 14px; border: 2px solid var(--panel-border); background: var(--panel); margin-top: 12px;
+    scroll-margin-bottom: calc(var(--tabs-h) + 16px); scroll-margin-top: 12px;
+  }
+  .box.good { background: var(--good-bg); color: var(--good-ink); border-color: var(--good-border); }
+  .box.bad { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-border); }
+  .box.note { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-border); }
+  .box.good a, .box.bad a, .box.note a { color: inherit; }
+  .verdict { font-weight: 800; font-size: 18px; margin: 0 0 2px; }
+  .box p { margin: 4px 0 0; }
+  .box ul, .panel ul { margin: 4px 0 0; padding-left: 20px; }
+  .box li, .panel li { margin: 3px 0; }
+  .outcome-title { font-weight: 800; font-size: 19px; margin: 0 0 2px; }
+  .quality { margin-top: 6px; font-weight: 600; }
+  .deckinfo { color: var(--ink-soft); text-align: center; margin-top: 10px; }
+  .muted { color: var(--ink-soft); }
+  .small { font-size: 16px; }
+
+  details.prob { padding: 0; }
+  details.prob > summary, details.opts > summary { list-style: none; cursor: pointer; min-height: 48px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  details.prob > summary::-webkit-details-marker, details.opts > summary::-webkit-details-marker { display: none; }
+  details.prob > summary::before, details.opts > summary::before { content: "▸"; font-size: 14px; }
+  details.prob[open] > summary::before, details.opts[open] > summary::before { content: "▾"; }
+  details.opts { border-radius: 12px; border: 2px solid var(--panel-border); background: var(--panel); margin-bottom: 10px; }
+  .opts-body { padding: 0 14px 12px; }
+  .opts-body label.row { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
+  .opts-body input[type="checkbox"], .check input { width: 24px; height: 24px; accent-color: var(--active-border); margin: 0; flex: 0 0 auto; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
+  .probbody { padding: 0 14px 12px; }
+  .pblk + .pblk { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--panel-border); }
+  .ptitle { font-weight: 700; }
+  .prow { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(40px, 1fr) 4.4em; align-items: center; gap: 8px; margin-top: 3px; }
+  .prow b { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { display: block; height: 10px; border-radius: 5px; background: var(--bar-track); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; }
+  .k-neutral { background: var(--bar-neutral); }
+  .k-good { background: var(--bar-good); }
+  .k-mid { background: var(--bar-mid); }
+  .k-bad { background: var(--bar-bad); }
+  .pnote { margin: 8px 0 0; color: var(--ink-soft); }
+
+  /* ---------- puntata e bottoni ---------- */
+  .betline { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .betline b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .chip {
+    min-height: 56px; border-radius: 50%; aspect-ratio: 1; width: 100%; max-width: 72px; justify-self: center; font-weight: 800; font-size: 18px;
+    border: 4px dashed rgba(255,255,255,0.8); color: #fff; cursor: pointer; touch-action: manipulation;
+  }
+  .chip[data-chip="5"] { background: #b3242a; }
+  .chip[data-chip="10"] { background: #1f5fa8; }
+  .chip[data-chip="25"] { background: #1d7a43; }
+  .chip[data-chip="50"] { background: #6b3a96; }
+  .chip[data-chip="100"] { background: #111; }
+  .chip:disabled { opacity: 0.4; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    font-size: 18px; font-weight: 800; min-height: 54px; border-radius: 14px; border: none; cursor: pointer; padding: 0 12px;
+    touch-action: manipulation; box-shadow: 0 3px 0 rgba(0,0,0,0.25); background: var(--btn-stand); color: var(--btn-stand-ink);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--panel-border); box-shadow: none; font-weight: 600; }
+  .btn.hit { background: var(--btn-hit); color: var(--btn-hit-ink); }
+  .btn.double { background: var(--btn-double); color: var(--btn-double-ink); }
+  .btn.split { background: var(--btn-split); color: var(--btn-split-ink); }
+  .btn.sur { background: var(--btn-sur); color: var(--btn-sur-ink); }
+  .btn.wide { grid-column: 1 / -1; }
+  .btn.small { min-height: 48px; font-size: 16px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .hint { color: var(--ink-soft); margin: 6px 0 0; }
+
+  /* ---------- schede: statistiche ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; padding: 6px 10px; }
+  .kpi b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .chart { width: 100%; height: auto; display: block; background: rgba(0,0,0,0.14); border-radius: 10px; }
+  .chart .line { fill: none; stroke: var(--bar-neutral); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .chart .base { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; vector-effect: non-scaling-stroke; }
+  .safe { border-color: var(--info-border); }
+
+  /* ---------- esame ---------- */
+  .qhand { display: flex; gap: 8px; flex-wrap: wrap; min-height: calc(var(--cw) * 1.45); }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .progress { height: 10px; border-radius: 5px; background: var(--bar-track); overflow: hidden; margin: 6px 0; }
+  .progress i { display: block; height: 100%; background: var(--bar-good); }
+  .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+  .seg button { min-height: 48px; border-radius: 10px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--active-border); color: #2a2000; border-color: var(--active-border); font-weight: 800; }
+
+  /* ---------- tabella strategia ---------- */
+  table.strat { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
+  table.strat caption { text-align: left; font-weight: 700; padding: 6px 0 2px; }
+  table.strat th { font-size: 16px; font-weight: 700; padding: 2px 0; color: var(--ink-soft); }
+  table.strat thead th:first-child { width: 64px; }
+  table.strat th.rowh { text-align: left; width: 18%; color: var(--ink); padding: 0 8px 0 4px; font-size: 16px; white-space: nowrap; }
+  table.strat th.upstripe { background: var(--panel); border-radius: 6px; color: var(--ink); padding: 4px 0; }
+  table.strat td { padding: 0; }
+  .cell {
+    position: relative; width: 100%; min-height: 40px; border-radius: 6px; border: 2px solid transparent; font-size: 16px; font-weight: 800; cursor: pointer; padding: 0; touch-action: manipulation;
+  }
+  .cell .alt { position: absolute; right: 2px; bottom: 0; font-size: 11px; font-weight: 700; opacity: 0.8; }
+  .cell .err { position: absolute; right: -3px; top: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #d2473c; color: #fff; font-size: 11px; line-height: 18px; font-weight: 800; }
+  .cell.hot { outline: 3px solid #ff4d3d; outline-offset: -1px; }
+  .cell.sel { border-color: #000; box-shadow: 0 0 0 2px #fff; }
+  .c-C { background: var(--cell-C); color: var(--cell-C-ink); }
+  .c-S { background: var(--cell-S); color: var(--cell-S-ink); }
+  .c-R { background: var(--cell-R); color: var(--cell-R-ink); }
+  .c-D { background: var(--cell-D); color: var(--cell-D-ink); }
+  .c-A { background: var(--cell-A); color: var(--cell-A-ink); }
+  .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 8px 0; }
+  .legend span { display: flex; align-items: center; gap: 8px; }
+  .legend i { display: inline-flex; width: 30px; height: 30px; border-radius: 6px; align-items: center; justify-content: center; font-style: normal; font-weight: 800; flex: 0 0 auto; }
+  .diff li { margin: 6px 0; }
+
+  /* ---------- conteggio ---------- */
+  .flash { display: flex; justify-content: center; gap: 10px; min-height: calc(84px * 1.45); align-items: center; margin: 10px 0; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .keypad button { min-height: 56px; font-size: 22px; font-weight: 800; border-radius: 12px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  .keyshow { font-size: 32px; font-weight: 800; text-align: center; min-height: 48px; border: 2px solid var(--panel-border); border-radius: 12px; background: rgba(0,0,0,0.14); font-variant-numeric: tabular-nums; padding: 4px; }
+  .range { width: 100%; min-height: 48px; accent-color: var(--active-border); }
+  .cards-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cards-list span { background: var(--card-bg); color: var(--card-ink); border-radius: 6px; padding: 2px 6px; font-weight: 700; }
+  .cards-list span.red { color: var(--card-red); }
+
+  /* ---------- regole ---------- */
+  .rules li { margin: 6px 0; }
+
+  /* ---------- desktop ---------- */
+  @media (min-width: 900px) {
+    .app { max-width: 1040px; padding: 16px 24px 40px; }
+    .top { grid-template-columns: auto 1fr auto auto; grid-template-areas: "title . rules bank"; gap: 10px 20px; }
+    .top h1 { font-size: 22px; }
+    .ctl select { flex: 0 0 auto; }
+    .tabs { position: static; grid-template-columns: repeat(6, auto); justify-content: start; background: transparent; border: none; border-bottom: 2px solid var(--panel-border); margin-top: 12px; padding: 0; }
+    .tabs button { min-height: 52px; padding: 4px 22px; border-top: none; border-bottom: 4px solid transparent; font-size: 17px; }
+    .tabs button[aria-current="page"] { border-bottom-color: var(--active-border); }
+    .card.big { --cw: 100px; }
+    #tab-gioca { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 0 20px; align-items: start; }
+    #tab-gioca > .opts { grid-column: 1 / -1; }
+    #tab-gioca .col-main > .box:first-child, #tab-gioca .col-main > .panel:first-child { margin-top: 12px; }
+    #tab-gioca .col-side > *:first-child { margin-top: 0; }
+    .app { --cw: 64px; }
+    .hands.multi { --cw: 48px; }
+    .cell { min-height: 46px; }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tab > .narrow { max-width: 640px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>Allenamento Blackjack</h1>
+    <div class="bank" aria-live="off"><span id="bankTop">1.000 €</span><small>saldo finto</small></div>
+    <div class="ctl">
+      <label for="profilo">Regole:</label>
+      <select id="profilo">
+        <option value="venezia">Venezia / Italia</option>
+        <option value="online">Online / estero</option>
+      </select>
+    </div>
+  </header>
+  <div class="reminder" id="reminder" role="status" hidden>
+    <p id="reminderText"></p>
+    <button class="btn small" id="reminderClose" type="button">Ok</button>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Sezioni">
+    <button type="button" data-tab="gioca" aria-current="page">Gioca</button>
+    <button type="button" data-tab="saldo">Saldo</button>
+    <button type="button" data-tab="esame">Esame</button>
+    <button type="button" data-tab="tabella">Tabella</button>
+    <button type="button" data-tab="conta" aria-label="Conteggio delle carte">Conta</button>
+    <button type="button" data-tab="regole">Regole</button>
+  </nav>
+
+  <main>
+  <!-- ============ GIOCA ============ -->
+  <section class="tab" id="tab-gioca" aria-label="Gioca">
+    <details class="opts" id="opts">
+      <summary>Opzioni del tavolo</summary>
+      <div class="opts-body">
+        <div id="optCsmRow">
+          <label class="row"><input type="checkbox" id="optCsm"> Mescolatrice continua (come ai tavoli normali)</label>
+          <p class="muted small" id="optCsmNote"></p>
+        </div>
+        <div id="optDecksRow" class="ctl" style="display:flex">
+          <label for="optDecks">Mazzi:</label>
+          <select id="optDecks"><option value="6">6 mazzi</option><option value="8">8 mazzi</option></select>
+        </div>
+        <label class="row"><input type="checkbox" id="optProb" checked> Mostra le probabilità</label>
+        <label class="row" id="optCountRow"><input type="checkbox" id="optCount"> Mostra il conteggio delle carte (Hi-Lo)</label>
+      </div>
+    </details>
+
+    <div class="col-main">
+      <div class="felt">
+        <section class="area" id="dealerArea" aria-label="Banco">
+          <div class="area-head"><span class="area-title">Banco</span><span class="total" id="dealerTotal"></span></div>
+          <div class="hand" id="dealerHand"></div>
+        </section>
+        <section class="area" aria-label="Le tue carte">
+          <div class="area-head"><span class="area-title">Tu</span><span class="total" id="betShown"></span></div>
+          <div class="hands" id="playerHands"></div>
+        </section>
+        <p class="info" id="info" aria-live="polite"></p>
+      </div>
+
+      <div class="panel" id="betPanel">
+        <div class="betline"><span>Puntata (soldi finti)</span><b id="betAmount">0 €</b></div>
+        <div class="chips" id="chips">
+          <button class="chip" type="button" data-chip="5" aria-label="Aggiungi 5 euro">5</button>
+          <button class="chip" type="button" data-chip="10" aria-label="Aggiungi 10 euro">10</button>
+          <button class="chip" type="button" data-chip="25" aria-label="Aggiungi 25 euro">25</button>
+          <button class="chip" type="button" data-chip="50" aria-label="Aggiungi 50 euro">50</button>
+          <button class="chip" type="button" data-chip="100" aria-label="Aggiungi 100 euro">100</button>
+        </div>
+        <div class="row2">
+          <button class="btn ghost" id="btnClear" type="button">Azzera puntata</button>
+          <button class="btn ghost" id="btnRebet" type="button">Ripeti puntata</button>
+          <button class="btn wide hit" id="btnDeal" type="button">Distribuisci</button>
+          <button class="btn wide split" id="btnRefill" type="button" hidden>Ricarica 1.000 € finti</button>
+        </div>
+        <p class="hint" id="betHint"></p>
+      </div>
+
+      <div class="panel" id="insPanel" hidden>
+        <p id="insText"></p>
+        <div class="row2">
+          <button class="btn split" id="btnInsYes" type="button">Assicurati</button>
+          <button class="btn hit" id="btnInsNo" type="button">No, grazie</button>
+        </div>
+      </div>
+
+      <div class="actions" id="actions" hidden>
+        <button class="btn hit" id="btnHit" type="button">Carta</button>
+        <button class="btn" id="btnStand" type="button">Stai</button>
+        <button class="btn double" id="btnDouble" type="button">Raddoppia</button>
+        <button class="btn split" id="btnSplit" type="button">Dividi</button>
+        <button class="btn sur wide" id="btnSurrender" type="button">Arrenditi (perdi metà puntata)</button>
+      </div>
+      <p class="hint" id="actionHint" aria-live="polite"></p>
+      <button class="btn wide" id="btnNext" type="button" hidden style="width:100%;margin-top:12px">Prossima mano</button>
+    </div>
+
+    <div class="col-side">
+      <div class="box" id="feedback" hidden aria-live="polite"></div>
+      <div class="box" id="outcome" hidden aria-live="polite"></div>
+      <details class="box prob" id="probPanel" hidden>
+        <summary id="probSummary">Probabilità</summary>
+        <div class="probbody" id="probBody" aria-live="polite"></div>
+      </details>
+      <div class="box" id="countBox" hidden></div>
+      <div class="deckinfo" id="deckInfo"></div>
+    </div>
+  </section>
+
+  <!-- ============ SALDO ============ -->
+  <section class="tab" id="tab-saldo" aria-label="Saldo e statistiche" hidden>
+    <h2>Saldo e statistiche</h2>
+    <div class="kpis" id="kpis"></div>
+    <h3>Il tuo saldo, mano per mano</h3>
+    <svg class="chart" id="chart" viewBox="0 0 320 150" role="img" aria-label="Grafico del saldo mano per mano"></svg>
+    <p class="muted" id="chartNote"></p>
+    <div class="box" id="edgeBox"></div>
+    <div class="box safe">
+      <h3 style="margin-top:0">Gioca sicuro</h3>
+      <ul>
+        <li>Decidi prima quanto puoi permetterti di perdere e porta solo quello.</li>
+        <li>Fermati quando l'hai perso: non rincorrere le perdite.</li>
+        <li>Nessun sistema di puntata (per esempio raddoppiare dopo ogni sconfitta) cambia il vantaggio del banco.</li>
+        <li>Tieni d'occhio il tempo che passi al tavolo.</li>
+      </ul>
+      <p>Telefono Verde Nazionale per le problematiche legate al gioco d'azzardo (Istituto Superiore di Sanità): <a href="tel:800558822"><strong>800&nbsp;558&nbsp;822</strong></a>.</p>
+      <label class="check"><input type="checkbox" id="optReminder"> Promemoria ogni 30 minuti di gioco</label>
+      <p class="muted small">Un avviso discreto con il tempo passato e il saldo. Qui i soldi sono finti, ma l'abitudine serve per quando giocherai davvero.</p>
+    </div>
+    <h3>Azioni</h3>
+    <div class="row2">
+      <button class="btn split" id="btnRefill2" type="button">Ricarica 1.000 € finti</button>
+      <button class="btn ghost" id="btnResetAll" type="button">Azzera tutto</button>
+    </div>
+    <p class="hint" id="resetHint" aria-live="polite"></p>
+  </section>
+
+  <!-- ============ ESAME ============ -->
+  <section class="tab" id="tab-esame" aria-label="Esame" hidden>
+    <h2>Esame</h2>
+    <div id="examStart">
+      <p>Serie da 20 domande: ti mostro la tua mano e la carta del banco, tu scegli la mossa. Nessuna partita: solo la decisione, con la spiegazione subito dopo. Le domande vanno più spesso sulle caselle difficili e su quelle dove sbagli.</p>
+      <p class="muted" id="examProfile"></p>
+      <div class="seg" id="examFilter" role="group" aria-label="Tipo di mani">
+        <button type="button" data-f="all" aria-pressed="true">Tutte</button>
+        <button type="button" data-f="hard" aria-pressed="false">Dure</button>
+        <button type="button" data-f="soft" aria-pressed="false">Morbide</button>
+        <button type="button" data-f="pair" aria-pressed="false">Coppie</button>
+      </div>
+      <button class="btn wide hit" id="examGo" type="button" style="width:100%">Comincia la serie</button>
+    </div>
+    <div id="examRun" hidden>
+      <p><strong id="examCount">Domanda 1 di 20</strong> · <span id="examScore">giuste 0</span></p>
+      <div class="progress" aria-hidden="true"><i id="examBar" style="width:0%"></i></div>
+      <div class="felt">
+        <div class="area"><div class="area-head"><span class="area-title">Banco mostra</span></div><div class="hand" id="qDealer"></div></div>
+        <div class="area"><div class="area-head"><span class="area-title">Tu hai</span><span class="total" id="qTotal"></span></div><div class="qhand" id="qHand"></div></div>
+      </div>
+      <div class="answers" id="qAnswers" role="group" aria-label="Scegli la mossa"></div>
+      <p class="hint" id="qHint"></p>
+      <div class="box" id="qFeedback" hidden aria-live="polite"></div>
+      <button class="btn wide" id="examNext" type="button" hidden style="width:100%;margin-top:12px">Avanti</button>
+    </div>
+    <div id="examEnd" hidden>
+      <div class="box" id="examSummary"></div>
+      <button class="btn wide hit" id="examAgain" type="button" style="width:100%;margin-top:12px">Nuova serie</button>
+    </div>
+  </section>
+
+  <!-- ============ TABELLA ============ -->
+  <section class="tab" id="tab-tabella" aria-label="Tabella della strategia" hidden>
+    <h2>Tabella della strategia</h2>
+    <p class="muted" id="tabProfile"></p>
+    <details class="box" id="diffBox">
+      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">Europa e America: le differenze principali</summary>
+      <ul class="diff" id="diffList"></ul>
+    </details>
+    <div class="legend" role="group" aria-label="Legenda">
+      <span><i class="c-C">C</i> Carta</span>
+      <span><i class="c-S">S</i> Stai</span>
+      <span><i class="c-R">R</i> Raddoppia</span>
+      <span><i class="c-D">D</i> Dividi</span>
+      <span><i class="c-A">A</i> Arrenditi</span>
+      <span class="muted small">Lettera piccola: cosa fare se non puoi raddoppiare o arrenderti.</span>
+    </div>
+    <div id="stratTables"></div>
+    <div class="box" id="cellDetail" hidden aria-live="polite"></div>
+    <p class="muted" id="tabTip">Tocca una casella per leggere la spiegazione. Il pallino rosso con il numero indica quante volte hai sbagliato quella casella.</p>
+    <div class="box" id="worst" hidden></div>
+  </section>
+
+  <!-- ============ CONTEGGIO ============ -->
+  <section class="tab" id="tab-conta" aria-label="Conteggio delle carte" hidden>
+    <h2>Conteggio delle carte (Hi-Lo)</h2>
+    <div class="box note">
+      <p><strong>Attenzione.</strong> Contare le carte è legale, ma il casinò può chiederti di smettere o di lasciare il tavolo. A Venezia i tavoli normali usano la mescolatrice continua: le carte tornano nel mazzo a ogni mano e contare non serve. Il conteggio ha senso solo ai tavoli col sabot (i tavoli riservati).</p>
+    </div>
+    <h3>Come funziona</h3>
+    <ul>
+      <li>Ogni carta che esce cambia un numero, il <strong>conteggio corrente</strong>: carte da 2 a 6 = <strong>+1</strong>; da 7 a 9 = <strong>0</strong>; da 10 a Asso = <strong>−1</strong>.</li>
+      <li>Perché: le carte basse che escono lasciano nel mazzo più carte alte, che aiutano il giocatore; le carte alte che escono fanno l'opposto.</li>
+      <li>Il <strong>conteggio reale</strong> è il conteggio corrente diviso i mazzi rimasti. Esempio: conteggio +6 con 3 mazzi rimasti = +2.</li>
+    </ul>
+    <h3>A cosa serve</h3>
+    <ul>
+      <li><strong>Puntare di più quando il conteggio reale è alto.</strong> Con il conteggio reale alto nel mazzo restano molte carte da 10 e Asso: escono più blackjack e il banco sballa di più, quindi il giocatore ha un piccolo vantaggio. Si alza la puntata quando il conteggio è alto e si tiene la puntata minima quando è basso. È questo l'uso principale.</li>
+      <li><strong>Le mosse restano quelle della tabella.</strong> L'unica deviazione che usiamo: assicurazione solo con conteggio reale +3 o più.</li>
+      <li>Il vantaggio è piccolo e arriva solo su tante mani, con la scarpa lunga. Non è un modo per vincere ogni sera.</li>
+      <li>Esempio di puntata, <strong>solo a scopo di esercizio e non un consiglio</strong>: conteggio reale +1 o meno = puntata minima (1 unità); poi un'unità in più per ogni punto sopra +1 (+2 = 2 unità, +3 = 3 unità...).</li>
+    </ul>
+    <h3>Esercizio 1: le carte passano una alla volta</h3>
+    <div id="cA">
+      <div class="row2">
+        <div><label for="cAn">Quante carte</label>
+          <select id="cAn" style="width:100%"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="52">52 (un mazzo)</option></select></div>
+        <div><label for="cAper">Per volta</label>
+          <select id="cAper" style="width:100%"><option value="1">1 carta</option><option value="2">2 carte</option></select></div>
+      </div>
+      <label for="cAspeed">Velocità: <span id="cAspeedTxt">1,2 secondi a carta</span></label>
+      <input class="range" type="range" id="cAspeed" min="3" max="25" value="12" step="1">
+      <button class="btn wide hit" id="cAgo" type="button" style="width:100%">Via</button>
+      <div class="flash" id="cAflash" aria-live="off"></div>
+      <div id="cAask" hidden>
+        <p><strong>Quanto è il conteggio corrente?</strong></p>
+        <div class="keyshow" id="cAkey" aria-live="polite">&nbsp;</div>
+        <div class="keypad" id="cAkeys"></div>
+      </div>
+      <div class="box" id="cAres" hidden aria-live="polite"></div>
+    </div>
+    <h3>Esercizio 2: dal corrente al reale</h3>
+    <div id="cB">
+      <p id="cBq" class="muted">Premi "Nuova domanda".</p>
+      <div class="keyshow" id="cBkey" aria-live="polite">&nbsp;</div>
+      <div class="keypad" id="cBkeys"></div>
+      <button class="btn wide" id="cBnew" type="button" style="width:100%">Nuova domanda</button>
+      <div class="box" id="cBres" hidden aria-live="polite"></div>
+    </div>
+    <h3>Al tavolo</h3>
+    <p>Nella scheda Gioca, nelle opzioni, c'è "Mostra il conteggio": funziona col sabot (Venezia con la mescolatrice continua spenta) e online, e mostra anche un esempio di puntata. Con la mescolatrice continua non c'è niente da contare.</p>
+  </section>
+
+  <!-- ============ REGOLE ============ -->
+  <section class="tab" id="tab-regole" aria-label="Regole" hidden>
+    <h2>Regole</h2>
+    <div id="rulesBody"></div>
+  </section>
+  </main>
+</div>
+<script>
+// TABLES-START
+// Generato da tools/genera-tabelle.js (motore di calcolo: tools/engine.js). Non modificare a mano.
+// Codici: C carta, S stai, R raddoppia, D dividi, A arrenditi; "R/C" = raddoppia, se non puoi carta. Colonne: banco 2..10, Asso.
+// ev: [stai, carta, raddoppia, dividi, arrenditi] in euro ogni 100 puntati. edge: vantaggio del banco giocando perfetto.
+const TABLES = {"venezia":{"edge":0.005199,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","C","C"],"16":["S","S","S","S","S","C","C","C","C","C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","C","C"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","C"]}},"ev":{"hard":{"4":[[null,-11.42,-58.42,null,null],[null,-8.19,-50.28,null,null],[null,-4.64,-41.45,null,null],[null,-0.53,-31.65,null,null],[null,1.49,-29.7,null,null],[null,-8.98,-95.06,null,null],[null,-15.74,-102.32,null,null],[null,-23.84,-108.21,null,null],[null,-34.28,-115.57,null,null],[null,-48.59,-154.13,null,null]],"5":[[null,-12.81,-58.41,null,null],[null,-9.52,-50.22,null,null],[null,-5.76,-40.98,null,null],[null,-1.71,-31.56,null,null],[null,0.26,-29.63,null,null],[null,-12.02,-95,null,null],[null,-18.76,-102.25,null,null],[null,-26.62,-108.5,null,null],[null,-36.62,-115.55,null,null],[null,-50.41,-154.1,null,null]],"6":[[null,-14.17,-56.19,null,null],[null,-10.68,-47.69,null,null],[null,-6.95,-38.88,null,null],[null,-2.82,-29.61,null,null],[null,-0.8,-26.99,null,null],[null,-15.47,-89.17,null,null],[null,-22.04,-100.54,null,null],[null,-29.51,-106.61,null,null],[null,-39.05,-113.8,null,null],[null,-52.36,-152.13,null,null]],"7":[[null,-10.91,-43.13,null,null],[null,-7.55,-35.24,null,null],[null,-3.8,-26.66,null,null],[null,0.2,-18.21,null,null],[null,3.56,-12.42,null,null],[null,-6.88,-58.35,null,null],[null,-21.29,-84.89,null,null],[null,-28.7,-95.58,null,null],[null,-37.33,-103.45,null,null],[null,-52.7,-140.16,null,null]],"8":[[null,-2.07,-19.77,null,null],[null,1,-12.74,null,null],[null,4.58,-5.08,null,null],[null,8.06,2.43,null,null],[null,12.07,9.93,null,null],[null,8.44,-17.86,null,null],[null,-5.93,-44.87,null,null],[null,-21.16,-71.78,null,null],[null,-30.85,-84.56,null,null],[null,-44.91,-118.09,null,null]],"9":[[null,7.68,6.97,null,null],[null,10.62,13.16,null,null],[null,13.68,19.8,null,null],[null,16.8,26.32,null,null],[null,20.23,32.97,null,null],[null,17.62,11.61,null,null],[null,10.15,-1.94,null,null],[null,-5.2,-29.86,null,null],[null,-21.84,-58.5,null,null],[null,-35.73,-91.91,null,null]],"10":[[null,18.71,36.9,null,null],[null,21.16,42.1,null,null],[null,23.74,47.47,null,null],[null,26.46,52.91,null,null],[null,29.27,58.54,null,null],[null,26.04,40.08,null,null],[null,20.06,29.14,null,null],[null,11.78,14.85,null,null],[null,-5.36,-16.17,null,null],[null,-25.5,-62.95,null,null]],"11":[[null,24.29,48.03,null,null],[null,26.48,52.74,null,null],[null,28.9,57.81,null,null],[null,31.45,62.9,null,null],[null,33.75,67.5,null,null],[null,29.28,46.44,null,null],[null,22.95,34.9,null,null],[null,15.72,22.69,null,null],[null,3.22,0.94,null,null],[null,-20.97,-53.83,null,null]],"12":[[-29.3,-25.34,null,null,null],[-25.23,-23.38,null,null,null],[-20.84,-21.26,null,null,null],[-16.3,-19.15,null,null,null],[-15.33,-17.15,null,null,null],[-47.67,-21.52,null,null,null],[-51.28,-27.47,null,null,null],[-54.22,-34.35,null,null,null],[-57.62,-42.6,null,null,null],[-77.03,-55.09,null,null,null]],"13":[[-29.27,-30.8,null,null,null],[-25.17,-29.15,null,null,null],[-20.7,-27.39,null,null,null],[-16.27,-25.67,null,null,null],[-15.35,-23.77,null,null,null],[-47.68,-27.22,null,null,null],[-51.29,-32.74,null,null,null],[-54.31,-38.53,null,null,null],[-57.62,-46.73,null,null,null],[-76.99,-58.32,null,null,null]],"14":[[-29.29,-36.26,null,null,null],[-25.11,-34.96,null,null,null],[-20.75,-33.57,null,null,null],[-16.27,-32.17,null,null,null],[-15.37,-30.35,null,null,null],[-47.66,-32.54,null,null,null],[-51.35,-37.04,null,null,null],[-54.27,-42.92,null,null,null],[-57.64,-50.52,null,null,null],[-77,-61.28,null,null,null]],"15":[[-29.15,-41.82,null,null,null],[-25.1,-40.86,null,null,null],[-20.75,-39.81,null,null,null],[-16.33,-38.77,null,null,null],[-15.42,-37,null,null,null],[-47.77,-36.85,null,null,null],[-51.37,-41.63,null,null,null],[-54.29,-47.16,null,null,null],[-57.59,-54.19,null,null,null],[-76.97,-64.12,null,null,null]],"16":[[-29.25,-46.96,null,null,null],[-25.21,-46.31,null,null,null],[-20.8,-45.57,null,null,null],[-16.41,-44.88,null,null,null],[-15.7,-42.57,null,null,null],[-47.8,-40.93,null,null,null],[-51.37,-45.36,null,null,null],[-54.35,-50.48,null,null,null],[-57.65,-57.08,null,null,null],[-76.88,-66.42,null,null,null]],"17":[[-15.28,-53.61,null,null,null],[-11.73,-53.23,null,null,null],[-7.83,-52.82,null,null,null],[-4.45,-51.79,null,null,null],[0.87,-50.42,null,null,null],[-10.95,-47.86,null,null,null],[-38.52,-50.15,null,null,null],[-42.27,-54.98,null,null,null],[-46.36,-61.27,null,null,null],[-63.79,-69.28,null,null,null]],"18":[[12.16,-62.4,null,null,null],[14.82,-62.22,null,null,null],[17.45,-61.41,null,null,null],[20.05,-61.13,null,null,null],[28.15,-60.38,null,null,null],[39.75,-58.73,null,null,null],[10.39,-58.72,null,null,null],[-18.56,-61.33,null,null,null],[-23.91,-67.16,null,null,null],[-37.52,-74.17,null,null,null]],"19":[[38.67,-73.23,null,null,null],[40.15,-72.56,null,null,null],[42.05,-72.45,null,null,null],[44.11,-72.33,null,null,null],[49.45,-71.99,null,null,null],[61.49,-71.27,null,null,null],[59.12,-71.1,null,null,null],[28.36,-71.3,null,null,null],[-1.38,-74.8,null,null,null],[-11.2,-81.11,null,null,null]],"20":[[63.83,-85.39,null,null,null],[64.82,-85.36,null,null,null],[65.89,-85.34,null,null,null],[67.11,-85.31,null,null,null],[70.32,-85.22,null,null,null],[77.19,-85.04,null,null,null],[79.06,-85.01,null,null,null],[75.59,-84.94,null,null,null],[43.8,-85.95,null,null,null],[15.11,-90.05,null,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,null],[-24.9,10.49,0.22,null,null],[-20.54,12.98,7.12,null,null],[-16.11,16.11,13.99,null,null],[-14.52,18.89,19.08,null,null],[-47.25,16.34,-17.89,null,null],[-50.91,9.39,-31.26,null,null],[-53.9,-0.08,-45.21,null,null],[-57.23,-13.27,-61.28,null,null],[-77.1,-32.49,-104.82,null,null]],"13":[[-29.08,4.76,-6.42,null,null],[-25.02,7.49,0,null,null],[-20.63,10.47,6.84,null,null],[-15.97,13.79,13.93,null,null],[-14.69,16.38,18.83,null,null],[-47.39,11.96,-18.17,null,null],[-51.04,5.16,-31.56,null,null],[-54,-3.42,-44.48,null,null],[-57.51,-16.88,-61.99,null,null],[-77.08,-35.05,-104.8,null,null]],"14":[[-29.07,2.32,-6.49,null,null],[-24.99,5.14,-0.15,null,null],[-20.4,8.31,6.88,null,null],[-15.93,11.62,13.81,null,null],[-14.65,14.12,18.7,null,null],[-47.36,7.55,-18.42,null,null],[-51,1.58,-30.63,null,null],[-54.15,-7.32,-44.83,null,null],[-57.5,-20.14,-62.05,null,null],[-77.07,-37.6,-104.86,null,null]],"15":[[-29.04,-0.06,-6.89,null,null],[-24.76,2.93,-0.36,null,null],[-20.36,6.11,6.54,null,null],[-15.89,9.52,13.49,null,null],[-14.62,11.94,18.39,null,null],[-47.32,3.55,-17.89,null,null],[-51.15,-2.89,-31.53,null,null],[-54.14,-11.25,-45.26,null,null],[-57.49,-23.44,-62.31,null,null],[-77.05,-40.24,-105.15,null,null]],"16":[[-28.81,-2.17,-7.16,null,null],[-24.72,0.8,-0.78,null,null],[-20.32,4.08,6.14,null,null],[-15.85,7.58,13.13,null,null],[-14.58,10.29,18.83,null,null],[-47.47,-0.9,-18.58,null,null],[-51.14,-7.01,-31.79,null,null],[-54.13,-15.18,-45.72,null,null],[-57.48,-26.86,-62.88,null,null],[-77.03,-42.87,-105.54,null,null]],"17":[[-14.93,0.13,-0.29,null,null],[-11.32,3.05,5.87,null,null],[-7.34,6.3,12.6,null,null],[-3.71,9.98,19.96,null,null],[1.24,13.09,26.17,null,null],[-10.43,5.48,-0.83,null,null],[-38.29,-7.22,-25.26,null,null],[-42.12,-14.74,-39.4,null,null],[-46.34,-25.52,-57.09,null,null],[-64.13,-43.58,-99.14,null,null]],"18":[[12.44,6.34,12.13,null,null],[15.14,9.06,17.9,null,null],[18.07,12.48,24.96,null,null],[20.36,15.24,30.47,null,null],[28.1,19.23,38.46,null,null],[40.16,17.27,22.53,null,null],[10.79,4.12,-2.77,null,null],[-18.31,-9.95,-28.77,null,null],[-24.1,-20.72,-46.83,null,null],[-38.02,-37.6,-87.27,null,null]],"19":[[38.91,12.31,24.07,null,null],[40.69,15.24,30.26,null,null],[42.27,17.73,35.46,null,null],[44.33,20.66,41.32,null,null],[49.43,24.04,48.08,null,null],[61.56,22.17,32.09,null,null],[59.6,15.43,19.59,null,null],[28.74,0.76,-7.19,null,null],[-1.6,-15.64,-36.82,null,null],[-11.81,-31.58,-75.46,null,null]],"20":[[64.28,18.31,36.11,null,null],[64.96,20.39,40.54,null,null],[66.02,22.98,45.96,null,null],[67.24,25.73,51.46,null,null],[70.29,28.65,57.29,null,null],[77.31,25.49,38.54,null,null],[79.08,19.45,27.83,null,null],[75.94,11.42,13.96,null,null],[43.88,-5.36,-16.42,null,null],[14.39,-25.69,-63.82,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[null,-11.42,-58.42,-8.09,null],[null,-8.19,-50.28,-1.12,null],[null,-4.64,-41.45,6.97,null],[null,-0.53,-31.65,17.27,null],[null,1.49,-29.7,23.65,null],[null,-8.98,-95.06,0.78,null],[null,-15.74,-102.32,-17.47,null],[null,-23.84,-108.21,-36.51,null],[null,-34.28,-115.57,-59.87,null],[null,-48.59,-154.13,-90.35,null]],"3":[[null,-14.18,-56.23,-13.27,null],[null,-10.83,-48.09,-5.1,null],[null,-6.83,-38.54,4.85,null],[null,-2.82,-29.58,14.75,null],[null,-0.8,-26.98,20.81,null],[null,-15.48,-89.18,-5.28,null],[null,-21.98,-100.19,-23.01,null],[null,-29.58,-106.92,-41.35,null],[null,-39.03,-113.8,-64.17,null],[null,-52.36,-152.14,-93.73,null]],"4":[[null,-2.01,-20,-16.35,null],[null,1.11,-12.73,-8.08,null],[null,4.79,-4.92,0.69,null],[null,8.33,2.71,10.05,null],[null,12.47,10.44,15.45,null],[null,8.72,-17.4,-13.57,null],[null,-5.91,-45.07,-29,null],[null,-21.09,-71.85,-46.8,null],[null,-30.71,-84.48,-68.83,null],[null,-44.76,-118.05,-97.43,null]],"5":[[null,18.87,37.23,-18.79,null],[null,21.31,42.41,-10.84,null],[null,24.01,48.02,-2,null],[null,26.94,53.89,7.1,null],[null,29.92,59.84,12.24,null],[null,26.06,40.43,-20.13,null],[null,20.03,29.39,-35.51,null],[null,11.77,15.03,-52.88,null],[null,-5.28,-16.02,-73.96,null],[null,-25.44,-62.71,-101.41,null]],"6":[[-28.77,-25.38,null,-19.8,null],[-24.62,-23.33,null,-10.68,null],[-20.19,-21.11,null,-0.83,null],[-15.73,-18.99,null,9.17,null],[-15.42,-17.49,null,13.52,null],[-47.84,-22.06,null,-25.27,null],[-51.5,-27.9,null,-40,null],[-54.48,-34.67,null,-56.86,null],[-57.9,-42.92,null,-77.56,null],[-76.62,-55.52,null,-104.4,null]],"7":[[-28.86,-36.91,null,-12.02,null],[-24.72,-35.52,null,-3.58,null],[-20.32,-34.1,null,5.82,null],[-16.51,-33.05,null,14.13,null],[-15.57,-31.22,null,23.16,null],[-47.98,-33.23,null,-4.99,null],[-51.62,-37.79,null,-39.14,null],[-54.65,-43.8,null,-55.59,null],[-57.23,-51.47,null,-74.33,null],[-76.75,-61.94,null,-104.68,null]],"8":[[-28.96,-46.83,null,8.16,null],[-24.85,-46.15,null,15.38,null],[-21.11,-45.66,null,22.45,null],[-16.68,-44.97,null,30.44,null],[-15.7,-42.57,null,40.78,null],[-48.09,-40.92,null,32.2,null],[-51.79,-45.38,null,-2.84,null],[-53.98,-50.59,null,-39.17,null],[-57.35,-57.13,null,-61.08,null],[-76.88,-66.42,null,-88.69,null]],"9":[[12.47,-62.32,null,19.69,null],[14.51,-62.28,null,25.14,null],[17.45,-61.41,null,32.05,null],[20.05,-61.13,null,39.33,null],[28.12,-60.38,null,46.47,null],[39.93,-58.71,null,36.93,null],[9.91,-58.74,null,23.24,null],[-18.57,-61.35,null,-8.14,null],[-23.59,-67.18,null,-43.27,null],[-37.52,-74.19,null,-70.56,null]],"10":[[63.83,-85.39,null,35.54,null],[64.82,-85.36,null,40.28,null],[65.89,-85.34,null,45.37,null],[67.11,-85.31,null,50.84,null],[70.32,-85.22,null,56.63,null],[77.19,-85.04,null,50.92,null],[79.06,-85.01,null,39.04,null],[75.59,-84.94,null,22.69,null],[43.8,-85.95,null,-10.76,null],[15.11,-90.05,null,-50.39,null]],"11":[[-28.94,8.36,-6.18,48.43,null],[-24.9,10.49,0.22,53.08,null],[-20.54,12.98,7.12,58.11,null],[-16.11,16.11,13.99,63.16,null],[-14.52,18.89,19.08,68.08,null],[-47.25,16.34,-17.89,47.41,null],[-50.91,9.39,-31.26,35.95,null],[-53.9,-0.08,-45.21,23.76,null],[-57.23,-13.27,-61.28,2.82,null],[-77.1,-32.49,-104.82,-53.72,null]]}}},"online":{"edge":0.003301,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","A/C","C"],"16":["S","S","S","S","S","C","C","A/C","A/C","A/C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","D","D"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","D"]}},"ev":{"hard":{"4":[[-29.21,-11.42,-58.42,null,-50],[-25.14,-8.19,-50.28,null,-50],[-20.72,-4.64,-41.45,null,-50],[-15.82,-0.53,-31.65,null,-50],[-14.85,1.49,-29.7,null,-50],[-47.53,-8.98,-95.06,null,-50],[-51.16,-15.74,-102.32,null,-50],[-54.11,-23.84,-108.21,null,-50],[-54.23,-28.75,-108.46,null,-50],[-66.73,-25.41,-133.46,null,-50]],"5":[[-29.2,-12.81,-58.41,null,-50],[-25.11,-9.52,-50.22,null,-50],[-20.49,-5.76,-40.98,null,-50],[-15.78,-1.71,-31.56,null,-50],[-14.81,0.26,-29.63,null,-50],[-47.5,-12.02,-95,null,-50],[-51.13,-18.76,-102.25,null,-50],[-54.25,-26.62,-108.5,null,-50],[-54.22,-31.28,-108.44,null,-50],[-66.7,-28.06,-133.41,null,-50]],"6":[[-29.17,-14.17,-56.19,null,-50],[-24.88,-10.68,-47.69,null,-50],[-20.45,-6.95,-38.88,null,-50],[-15.74,-2.82,-29.61,null,-50],[-14.78,-0.8,-26.99,null,-50],[-47.47,-15.47,-89.17,null,-50],[-51.27,-22.04,-100.54,null,-50],[-54.24,-29.51,-106.61,null,-50],[-54.21,-33.92,-106.54,null,-50],[-66.68,-30.88,-130.56,null,-50]],"7":[[-29.06,-10.91,-43.13,null,-50],[-24.84,-7.55,-35.24,null,-50],[-20.31,-3.8,-26.66,null,-50],[-15.7,0.2,-18.21,null,-50],[-14.74,3.56,-12.42,null,-50],[-47.52,-6.88,-58.35,null,-50],[-51.25,-21.29,-84.89,null,-50],[-54.31,-28.7,-95.58,null,-50],[-54.2,-32.05,-95.32,null,-50],[-66.65,-31.37,-113.19,null,-50]],"8":[[-28.96,-2.07,-19.77,null,-50],[-24.85,1,-12.74,null,-50],[-20.31,4.58,-5.08,null,-50],[-15.72,8.06,2.43,null,-50],[-14.92,12.07,9.93,null,-50],[-47.63,8.44,-17.86,null,-50],[-51.28,-5.93,-44.87,null,-50],[-54.33,-21.16,-71.78,null,-50],[-54.24,-25.03,-74.83,null,-50],[-66.51,-20.08,-81.17,null,-50]],"9":[[-28.97,7.68,6.97,null,-50],[-24.78,10.62,13.16,null,-50],[-20.29,13.68,19.8,null,-50],[-15.84,16.8,26.32,null,-50],[-14.99,20.23,32.97,null,-50],[-47.65,17.62,11.61,null,-50],[-51.35,10.15,-1.94,null,-50],[-54.39,-5.2,-29.86,null,-50],[-54.13,-15.26,-46.58,null,-50],[-66.49,-6.77,-43.2,null,-50]],"10":[[-29.02,18.71,36.9,null,-50],[-24.84,21.16,42.1,null,-50],[-20.46,23.74,47.47,null,-50],[-16.02,26.46,52.91,null,-50],[-15.17,29.27,58.54,null,-50],[-47.72,26.04,40.08,null,-50],[-51.42,20.06,29.14,null,-50],[-54.33,11.78,14.85,null,-50],[-54.06,2.61,-0.69,null,-50],[-66.47,8.07,-1.18,null,-50]],"11":[[-28.98,24.29,48.03,null,-50],[-24.9,26.48,52.74,null,-50],[-20.52,28.9,57.81,null,-50],[-16.07,31.45,62.9,null,-50],[-15.19,33.75,67.5,null,-50],[-47.79,29.28,46.44,null,-50],[-51.38,22.95,34.9,null,-50],[-54.31,15.72,22.69,null,-50],[-54.05,11.91,17.86,null,-50],[-66.5,14.65,12.05,null,-50]],"12":[[-29.3,-25.34,-50.68,null,-50],[-25.23,-23.38,-46.75,null,-50],[-20.84,-21.26,-42.52,null,-50],[-16.3,-19.15,-38.3,null,-50],[-15.33,-17.15,-34.3,null,-50],[-47.67,-21.52,-51.19,null,-50],[-51.28,-27.47,-62.37,null,-50],[-54.22,-34.35,-74.52,null,-50],[-54.05,-37.76,-79.17,null,-50],[-66.76,-35.02,-82.76,null,-50]],"13":[[-29.27,-30.8,-61.6,null,-50],[-25.17,-29.15,-58.3,null,-50],[-20.7,-27.39,-54.77,null,-50],[-16.27,-25.67,-51.33,null,-50],[-15.35,-23.77,-47.53,null,-50],[-47.68,-27.22,-59.44,null,-50],[-51.29,-32.74,-70.04,null,-50],[-54.31,-38.53,-80.47,null,-50],[-54.05,-42.24,-86.3,null,-50],[-66.71,-39.69,-87.92,null,-50]],"14":[[-29.29,-36.26,-72.52,null,-50],[-25.11,-34.96,-69.91,null,-50],[-20.75,-33.57,-67.15,null,-50],[-16.27,-32.17,-64.34,null,-50],[-15.37,-30.35,-60.69,null,-50],[-47.66,-32.54,-67.72,null,-50],[-51.35,-37.04,-76.44,null,-50],[-54.27,-42.92,-87.46,null,-50],[-54.07,-46.35,-93.31,null,-50],[-66.73,-44,-93.08,null,-50]],"15":[[-29.15,-41.82,-83.65,null,-50],[-25.1,-40.86,-81.73,null,-50],[-20.75,-39.81,-79.62,null,-50],[-16.33,-38.77,-77.54,null,-50],[-15.42,-37,-74,null,-50],[-47.77,-36.85,-74.69,null,-50],[-51.37,-41.63,-84.14,null,-50],[-54.29,-47.16,-94.84,null,-50],[-54.02,-50.33,-100.68,null,-50],[-66.69,-48.11,-98.43,null,-50]],"16":[[-29.25,-46.96,-93.93,null,-50],[-25.21,-46.31,-92.63,null,-50],[-20.8,-45.57,-91.14,null,-50],[-16.41,-44.88,-89.76,null,-50],[-15.7,-42.57,-85.14,null,-50],[-47.8,-40.93,-81.86,null,-50],[-51.37,-45.36,-90.72,null,-50],[-54.35,-50.48,-100.97,null,-50],[-54.08,-53.47,-106.94,null,-50],[-66.58,-51.47,-102.94,null,-50]],"17":[[-15.28,-53.61,-107.22,null,-50],[-11.73,-53.23,-106.46,null,-50],[-7.83,-52.82,-105.64,null,-50],[-4.45,-51.79,-103.58,null,-50],[0.87,-50.42,-100.84,null,-50],[-10.95,-47.86,-95.72,null,-50],[-38.52,-50.15,-100.29,null,-50],[-42.27,-54.98,-109.96,null,-50],[-41.85,-58,-116.01,null,-50],[-47.67,-55.59,-111.19,null,-50]],"18":[[12.16,-62.4,-124.8,null,-50],[14.82,-62.22,-124.43,null,-50],[17.45,-61.41,-122.82,null,-50],[20.05,-61.13,-122.25,null,-50],[28.15,-60.38,-120.76,null,-50],[39.75,-58.73,-117.45,null,-50],[10.39,-58.72,-117.44,null,-50],[-18.56,-61.33,-122.66,null,-50],[-17.5,-64.39,-128.78,null,-50],[-9.78,-62.7,-125.4,null,-50]],"19":[[38.67,-73.23,-146.47,null,-50],[40.15,-72.56,-145.11,null,-50],[42.05,-72.45,-144.9,null,-50],[44.11,-72.33,-144.65,null,-50],[49.45,-71.99,-143.99,null,-50],[61.49,-71.27,-142.55,null,-50],[59.12,-71.1,-142.2,null,-50],[28.36,-71.3,-142.6,null,-50],[6.92,-72.67,-145.35,null,-50],[28.22,-72.72,-145.45,null,-50]],"20":[[63.83,-85.39,-170.77,null,-50],[64.82,-85.36,-170.72,null,-50],[65.89,-85.34,-170.67,null,-50],[67.11,-85.31,-170.62,null,-50],[70.32,-85.22,-170.44,null,-50],[77.19,-85.04,-170.09,null,-50],[79.06,-85.01,-170.02,null,-50],[75.59,-84.94,-169.88,null,-50],[55.91,-84.76,-169.53,null,-50],[65.44,-85.69,-171.39,null,-50]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,-50],[-24.9,10.49,0.22,null,-50],[-20.54,12.98,7.12,null,-50],[-16.11,16.11,13.99,null,-50],[-14.52,18.89,19.08,null,-50],[-47.25,16.34,-17.89,null,-50],[-50.91,9.39,-31.26,null,-50],[-53.9,-0.08,-45.21,null,-50],[-53.95,-6.62,-50.65,null,-50],[-66.78,-2.06,-61.92,null,-50]],"13":[[-29.08,4.76,-6.42,null,-50],[-25.02,7.49,0,null,-50],[-20.63,10.47,6.84,null,-50],[-15.97,13.79,13.93,null,-50],[-14.69,16.38,18.83,null,-50],[-47.39,11.96,-18.17,null,-50],[-51.04,5.16,-31.56,null,-50],[-54,-3.42,-44.48,null,-50],[-54.09,-10.19,-50.89,null,-50],[-66.75,-5.78,-61.9,null,-50]],"14":[[-29.07,2.32,-6.49,null,-50],[-24.99,5.14,-0.15,null,-50],[-20.4,8.31,6.88,null,-50],[-15.93,11.62,13.81,null,-50],[-14.65,14.12,18.7,null,-50],[-47.36,7.55,-18.42,null,-50],[-51,1.58,-30.63,null,-50],[-54.15,-7.32,-44.83,null,-50],[-54.08,-13.72,-50.95,null,-50],[-66.73,-9.48,-61.98,null,-50]],"15":[[-29.04,-0.06,-6.89,null,-50],[-24.76,2.93,-0.36,null,-50],[-20.36,6.11,6.54,null,-50],[-15.89,9.52,13.49,null,-50],[-14.62,11.94,18.39,null,-50],[-47.32,3.55,-17.89,null,-50],[-51.15,-2.89,-31.53,null,-50],[-54.14,-11.25,-45.26,null,-50],[-54.07,-17.28,-51.24,null,-50],[-66.7,-13.3,-62.4,null,-50]],"16":[[-28.81,-2.17,-7.16,null,-50],[-24.72,0.8,-0.78,null,-50],[-20.32,4.08,6.14,null,-50],[-15.85,7.58,13.13,null,-50],[-14.58,10.29,18.83,null,-50],[-47.47,-0.9,-18.58,null,-50],[-51.14,-7.01,-31.79,null,-50],[-54.13,-15.18,-45.72,null,-50],[-54.06,-20.97,-51.86,null,-50],[-66.67,-17.12,-62.97,null,-50]],"17":[[-14.93,0.13,-0.29,null,-50],[-11.32,3.05,5.87,null,-50],[-7.34,6.3,12.6,null,-50],[-3.71,9.98,19.96,null,-50],[1.24,13.09,26.17,null,-50],[-10.43,5.48,-0.83,null,-50],[-38.29,-7.22,-25.26,null,-50],[-42.12,-14.74,-39.4,null,-50],[-42.03,-19.53,-45.6,null,-50],[-47.97,-18.15,-53.68,null,-50]],"18":[[12.44,6.34,12.13,null,-50],[15.14,9.06,17.9,null,-50],[18.07,12.48,24.96,null,-50],[20.36,15.24,30.47,null,-50],[28.1,19.23,38.46,null,-50],[40.16,17.27,22.53,null,-50],[10.79,4.12,-2.77,null,-50],[-18.31,-9.95,-28.77,null,-50],[-18,-14.35,-34.51,null,-50],[-10.08,-9.47,-36.46,null,-50]],"19":[[38.91,12.31,24.07,null,-50],[40.69,15.24,30.26,null,-50],[42.27,17.73,35.46,null,-50],[44.33,20.66,41.32,null,-50],[49.43,24.04,48.08,null,-50],[61.56,22.17,32.09,null,-50],[59.6,15.43,19.59,null,-50],[28.74,0.76,-7.19,null,-50],[6.31,-8.85,-23.7,null,-50],[27.94,-0.74,-19.33,null,-50]],"20":[[64.28,18.31,36.11,null,-50],[64.96,20.39,40.54,null,-50],[66.02,22.98,45.96,null,-50],[67.24,25.73,51.46,null,-50],[70.29,28.65,57.29,null,-50],[77.31,25.49,38.54,null,-50],[79.08,19.45,27.83,null,-50],[75.94,11.42,13.96,null,-50],[55.45,2.25,-1.66,null,-50],[65.94,7.8,-2.44,null,-50]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[-29.21,-11.42,-58.42,-8.09,-50],[-25.14,-8.19,-50.28,-1.12,-50],[-20.72,-4.64,-41.45,6.97,-50],[-15.82,-0.53,-31.65,17.3,-50],[-14.85,1.49,-29.7,24.08,-50],[-47.53,-8.98,-95.06,0.78,-50],[-51.16,-15.74,-102.32,-17.47,-50],[-54.11,-23.84,-108.21,-36.51,-50],[-54.23,-28.75,-108.46,-47.14,-50],[-66.73,-25.41,-133.46,-40.93,-50]],"3":[[-29.2,-14.18,-56.23,-13.27,-50],[-25.08,-10.83,-48.09,-5.1,-50],[-20.26,-6.83,-38.54,4.85,-50],[-15.74,-2.82,-29.58,15.16,-50],[-14.78,-0.8,-26.98,21.63,-50],[-47.47,-15.48,-89.18,-5.28,-50],[-51.09,-21.98,-100.19,-23.01,-50],[-54.39,-29.58,-106.92,-41.35,-50],[-54.21,-33.9,-106.54,-51.79,-50],[-66.68,-30.89,-130.56,-45.83,-50]],"4":[[-29.14,-2.01,-20,-16.35,-50],[-24.62,1.11,-12.73,-8.08,-50],[-20.17,4.79,-4.92,0.74,-50],[-15.66,8.33,2.71,10.76,-50],[-14.71,12.47,10.44,16.58,-50],[-47.4,8.72,-17.4,-13.57,-50],[-51.38,-5.91,-45.07,-29,-50],[-54.38,-21.09,-71.85,-46.8,-50],[-54.19,-24.87,-74.75,-56.84,-50],[-66.62,-19.86,-81.11,-51.21,-50]],"5":[[-28.67,18.87,37.23,-18.79,-50],[-24.53,21.31,42.41,-10.84,-50],[-20.09,24.01,48.02,-1.71,-50],[-15.59,26.94,53.89,7.95,-50],[-14.64,29.92,59.84,13.53,-50],[-47.69,26.06,40.43,-20.13,-50],[-51.37,20.03,29.39,-35.51,-50],[-54.36,11.77,15.03,-52.88,-50],[-54.17,2.7,-0.52,-62.4,-50],[-66.57,8.16,-0.83,-56.97,-50]],"6":[[-28.77,-25.38,-50.76,-19.8,-50],[-24.62,-23.33,-46.66,-10.12,-50],[-20.19,-21.11,-42.23,0.37,-50],[-15.73,-18.99,-37.98,11.04,-50],[-15.42,-17.49,-34.97,15.87,-50],[-47.84,-22.06,-52.19,-25.27,-50],[-51.5,-27.9,-63.12,-40,-50],[-54.48,-34.67,-75.04,-56.86,-50],[-54.35,-38.11,-79.76,-66.33,-50],[-66.08,-35.47,-82.99,-61.32,-50]],"7":[[-28.86,-36.91,-73.82,-12,-50],[-24.72,-35.52,-71.04,-2.99,-50],[-20.32,-34.1,-68.21,7.16,-50],[-16.51,-33.05,-66.09,16,-50],[-15.57,-31.22,-62.43,25.03,-50],[-47.98,-33.23,-69.37,-4.99,-50],[-51.62,-37.79,-78.18,-39.14,-50],[-54.65,-43.8,-89.47,-55.59,-50],[-53.63,-47.39,-95.34,-62.79,-50],[-66.27,-44.79,-94.67,-61.72,-50]],"8":[[-28.96,-46.83,-93.66,8.16,-50],[-24.85,-46.15,-92.3,15.38,-50],[-21.11,-45.66,-91.32,22.45,-50],[-16.68,-44.97,-89.94,30.44,-50],[-15.7,-42.57,-85.15,40.78,-50],[-48.09,-40.92,-81.83,32.2,-50],[-51.79,-45.38,-90.75,-2.84,-50],[-53.98,-50.59,-101.18,-39.17,-50],[-53.76,-53.52,-107.04,-47.62,-50],[-66.46,-51.29,-102.57,-36.4,-50]],"9":[[12.47,-62.32,-124.64,19.69,-50],[14.51,-62.28,-124.55,25.14,-50],[17.45,-61.41,-122.82,32.05,-50],[20.05,-61.13,-122.25,39.33,-50],[28.12,-60.38,-120.76,46.47,-50],[39.93,-58.71,-117.42,36.93,-50],[9.91,-58.74,-117.48,23.24,-50],[-18.57,-61.35,-122.7,-8.14,-50],[-17.15,-64.41,-128.83,-29.22,-50],[-9.36,-62.56,-125.11,-12.22,-50]],"10":[[63.83,-85.39,-170.77,35.54,-50],[64.82,-85.36,-170.72,40.28,-50],[65.89,-85.34,-170.67,45.37,-50],[67.11,-85.31,-170.62,50.84,-50],[70.32,-85.22,-170.44,56.63,-50],[77.19,-85.04,-170.09,50.92,-50],[79.06,-85.01,-170.02,39.04,-50],[75.59,-84.94,-169.88,22.69,-50],[55.91,-84.76,-169.53,5.18,-50],[65.44,-85.69,-171.39,15.02,-50]],"11":[[-28.94,8.36,-6.18,48.43,-50],[-24.9,10.49,0.22,53.08,-50],[-20.54,12.98,7.12,58.11,-50],[-16.11,16.11,13.99,63.16,-50],[-14.52,18.89,19.08,68.08,-50],[-47.25,16.34,-17.89,47.41,-50],[-50.91,9.39,-31.26,35.95,-50],[-53.9,-0.08,-45.21,23.76,-50],[-53.95,-6.62,-50.65,18.37,-50],[-66.78,-2.06,-61.92,12.21,-50]]}}}};
+// TABLES-END
+
+// CORE-START
+// Funzioni pure (nessun accesso al DOM): carte, regole dei due profili, motore di una mano, strategia, conteggio.
+// Testate in Node: vedi cartella test/.
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const SUITS = ['♠', '♥', '♦', '♣'];
+const UP_VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+// Regole dei due profili. Le note spiegano da dove viene ogni scelta.
+const PROFILES = {
+  venezia: {
+    id: 'venezia', name: 'Venezia / Italia', decks: 6,
+    hole: false,            // il banco riceve la seconda carta solo dopo i giocatori
+    surrender: false,       // la resa non esiste
+    mustHitLow: true,       // obbligo di chiedere carta con totale 11 o meno
+    splitByRank: true,      // si divide solo con due carte dello stesso rango
+    doubleFirst: 'hard11',  // raddoppio con totale (Asso = 1) fino a 11
+    doubleAfterSplit: 'hard9to11',
+    maxHands: 4,
+    bjLossAll: true         // assunzione: col blackjack del banco si perde tutto (anche raddoppi e divisioni)
+  },
+  online: {
+    id: 'online', name: 'Online / estero', decks: 6,
+    hole: true, surrender: true, mustHitLow: false, splitByRank: false,
+    doubleFirst: 'any', doubleAfterSplit: 'any', maxHands: 4, bjLossAll: false
+  }
+};
+
+function cardValue(rank) {
+  if (rank === 'A') return 11;
+  if (rank === 'J' || rank === 'Q' || rank === 'K') return 10;
+  return Number(rank);
+}
+// Totale della mano. soft = true se un Asso conta ancora 11; hard = totale con tutti gli Assi a 1.
+function handValue(cards) {
+  let total = 0, aces = 0, hard = 0;
+  for (let i = 0; i < cards.length; i++) {
+    const r = cards[i].rank;
+    if (r === 'A') { aces++; total += 11; hard += 1; } else { const v = cardValue(r); total += v; hard += v; }
+  }
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return { total: total, soft: aces > 0, hard: hard };
+}
+// Coppia dividibile secondo il profilo: Venezia = stesso rango, online = stesso valore.
+function isPair(P, cards) {
+  if (cards.length !== 2) return false;
+  return P.splitByRank ? cards[0].rank === cards[1].rank : cardValue(cards[0].rank) === cardValue(cards[1].rank);
+}
+function dealerCardName(rank) {
+  switch (rank) {
+    case 'A': return 'un Asso';
+    case 'K': return 'un Re (vale 10)';
+    case 'Q': return 'una Donna (vale 10)';
+    case 'J': return 'un Fante (vale 10)';
+    default: return 'un ' + rank;
+  }
+}
+function fmtNum(x, dec) { // numero all'italiana, con la virgola
+  const s = (Math.round(x * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec).replace('.', ',');
+  return s;
+}
+function fmtEur(x) { // 1.234,5 €  (senza decimali se interi)
+  const neg = x < 0; const a = Math.abs(Math.round(x * 100) / 100);
+  let s = a % 1 === 0 ? String(a) : a.toFixed(2);
+  let parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  s = parts.join(',');
+  return (neg ? '−' : '') + s + ' €';
+}
+function fmtSigned(x, suffix) { // +12,3 oppure −4,5
+  const r = Math.round(x * 10) / 10;
+  const s = fmtNum(Math.abs(r), 1);
+  return (r > 0 ? '+' : r < 0 ? '−' : '') + s + (suffix || '');
+}
+
+// ---------- scarpa (usata dalla pagina e dai test) ----------
+function buildDeck(decks) {
+  const d = [];
+  for (let n = 0; n < decks; n++) for (let s = 0; s < 4; s++) for (let r = 0; r < 13; r++) d.push({ rank: RANKS[r], suit: SUITS[s] });
+  return d;
+}
+function shuffle(d, rng) {
+  rng = rng || Math.random;
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = d[i]; d[i] = d[j]; d[j] = t; }
+  return d;
+}
+
+// ---------- Hi-Lo ----------
+function hiLo(rank) {
+  if (rank === 'A' || rank === '10' || rank === 'J' || rank === 'Q' || rank === 'K') return -1;
+  const v = Number(rank);
+  return v <= 6 ? 1 : 0;
+}
+function trueCount(running, cardsLeft) {
+  const decksLeft = Math.max(cardsLeft / 52, 0.25);
+  return running / decksLeft;
+}
+// Assicurazione: conviene solo con conteggio reale +3 o più (deviazione unica).
+function insuranceAdvice(tc) { return tc >= 3; }
+
+// ---------- strategia ----------
+function tableOf(P) { return TABLES[P.id]; }
+function codeOf(P, kind, key, up) {
+  const t = tableOf(P).cells[kind][key];
+  return t ? t[up - 2] : null;
+}
+function evOfCell(P, kind, key, up) {
+  const t = tableOf(P).ev[kind][key];
+  return t ? t[up - 2] : null;
+}
+// Quale casella della tabella vale per queste carte? Restituisce {kind, key, code}.
+function cellFor(P, cards, up, canSplit) {
+  if (canSplit && isPair(P, cards)) {
+    const v = cardValue(cards[0].rank);
+    return { kind: 'pair', key: v, code: codeOf(P, 'pair', v, up) };
+  }
+  const hv = handValue(cards);
+  if (hv.soft) return { kind: 'soft', key: hv.total, code: codeOf(P, 'soft', Math.min(hv.total, 21), up) };
+  const h = Math.max(4, Math.min(hv.total, 21));
+  return { kind: 'hard', key: h, code: codeOf(P, 'hard', h, up) };
+}
+const ACTION_OF = { C: 'hit', S: 'stand', R: 'double', A: 'surrender', D: 'split' };
+// Mossa giusta per la mano, tenendo conto di ciò che è davvero permesso adesso.
+// ctx = { canDouble, canSplit, canSurrender }. Restituisce { action, cell, code, fallback }.
+function bestMove(P, cards, up, ctx) {
+  const cell = cellFor(P, cards, up, !!ctx.canSplit);
+  const code = cell.code;
+  const first = code.charAt(0), alt = code.length > 1 ? code.charAt(2) : first;
+  let act = ACTION_OF[first], fallback = false;
+  if (first === 'R' && !ctx.canDouble) { act = ACTION_OF[alt]; fallback = true; }
+  if (first === 'A' && !ctx.canSurrender) { act = ACTION_OF[alt]; fallback = true; }
+  if (first === 'D' && !ctx.canSplit) { act = 'hit'; fallback = true; }
+  return { action: act, cell: cell, code: code, fallback: fallback };
+}
+// Decisione "ovvia"? (non conta nella percentuale di scelte giuste)
+function isObvious(kind, key) {
+  if (kind === 'hard') return key <= 8 || key >= 17;
+  if (kind === 'soft') return key >= 19;
+  return false;
+}
+function cellKey(kind, key, up) { return (kind === 'hard' ? 'h' : kind === 'soft' ? 's' : 'p') + key + '-' + up; }
+
+// ---------- mano: regole di raddoppio, divisione, resa ----------
+function newHand(cards, bet, fromSplit, splitAces) {
+  return { cards: cards, bet: bet, fromSplit: !!fromSplit, splitAces: !!splitAces, done: false, doubled: false, surrendered: false, result: null, net: 0 };
+}
+function isNatural(r, h) {
+  return r.hands.length === 1 && !h.fromSplit && h.cards.length === 2 && handValue(h.cards).total === 21;
+}
+function doubleAllowedByRule(P, h) {
+  if (h.cards.length !== 2 || h.splitAces || h.doubled) return false;
+  const hv = handValue(h.cards);
+  if (P.doubleFirst === 'any') return true;
+  if (h.fromSplit) return hv.hard >= 9 && hv.hard <= 11;
+  return hv.hard <= 11;
+}
+function legalMoves(r) {
+  const P = r.P, h = r.hands[r.active];
+  const out = { hit: false, stand: false, double: false, split: false, surrender: false, standReason: '' };
+  if (r.phase !== 'player' || !h || h.done) return out;
+  const hv = handValue(h.cards);
+  out.hit = hv.total < 21 && !h.doubled && !h.splitAces;
+  out.stand = true;
+  if (P.mustHitLow && hv.total <= 11) {
+    out.stand = false;
+    out.standReason = 'Con 11 o meno il regolamento obbliga a chiedere carta: non si può restare.';
+  }
+  out.double = doubleAllowedByRule(P, h) && r.free >= h.bet;
+  out.split = h.cards.length === 2 && isPair(P, h.cards) && !h.splitAces && r.hands.length < P.maxHands && r.free >= h.bet;
+  out.surrender = P.surrender && r.hands.length === 1 && !h.fromSplit && h.cards.length === 2 && !r.acted;
+  return out;
+}
+// Spiega perché una mossa che sembrerebbe possibile non lo è (per i messaggi della pagina).
+function whyNot(r, move) {
+  const P = r.P, h = r.hands[r.active];
+  if (!h) return '';
+  if (move === 'double') {
+    if (h.cards.length !== 2) return 'Si raddoppia solo con le prime due carte.';
+    if (!doubleAllowedByRule(P, h)) return h.fromSplit ? 'Dopo una divisione si raddoppia solo con 9, 10 o 11 (Asso = 1).' : 'A Venezia si raddoppia solo con totale 11 o meno (Asso = 1).';
+    if (r.free < h.bet) return 'Non hai abbastanza saldo per raddoppiare.';
+  }
+  if (move === 'split') {
+    if (!isPair(P, h.cards)) return P.splitByRank ? 'A Venezia si dividono solo carte dello stesso rango (Re + Donna no).' : 'Si divide solo con due carte di pari valore.';
+    if (r.hands.length >= P.maxHands) return 'Hai già 4 mani: non si divide ancora.';
+    if (r.free < h.bet) return 'Non hai abbastanza saldo per dividere.';
+  }
+  return '';
+}
+
+// ---------- motore di una mano ----------
+// P = profilo; bet = puntata iniziale; free = saldo disponibile DOPO aver puntato; draw = funzione che dà la prossima carta.
+function newRound(P, bet, free, draw) {
+  const r = { P: P, bet: bet, free: free, draw: draw, dealer: [], hands: [], active: 0, insurance: 0, evenMoney: false,
+    phase: 'player', holeShown: false, acted: false, peekBJ: false, net: 0, staked: bet, results: null, dealerBJ: false, endNote: '' };
+  const p1 = draw(), d1 = draw(), p2 = draw();
+  r.hands = [newHand([p1, p2], bet, false, false)];
+  r.dealer = [d1];
+  if (P.hole) r.dealer.push(draw());
+  if (cardValue(d1.rank) === 11) { r.phase = 'insurance'; return r; }
+  afterInsurance(r);
+  return r;
+}
+function dealerHasBJ(r) { return r.dealer.length >= 2 && handValue(r.dealer.slice(0, 2)).total === 21; }
+function insuranceAmount(r) { return r.bet / 2; }
+function canInsure(r) { return r.phase === 'insurance' && r.free >= insuranceAmount(r) && !isNatural(r, r.hands[0]); }
+function offersEvenMoney(r) { return r.phase === 'insurance' && isNatural(r, r.hands[0]); }
+
+// take = true: prende l'assicurazione (o il blackjack alla pari se hai blackjack).
+function answerInsurance(r, take) {
+  if (r.phase !== 'insurance') return r;
+  if (take && offersEvenMoney(r)) {
+    r.evenMoney = true;
+    r.net = r.bet; r.staked = r.bet;
+    r.hands[0].result = 'evenmoney'; r.hands[0].net = r.bet; r.hands[0].done = true;
+    r.results = ['evenmoney'];
+    r.phase = 'done'; r.holeShown = true;
+    return r;
+  }
+  if (take && canInsure(r)) { r.insurance = insuranceAmount(r); r.free -= r.insurance; r.staked += r.insurance; }
+  afterInsurance(r);
+  return r;
+}
+function afterInsurance(r) {
+  const P = r.P, up = cardValue(r.dealer[0].rank);
+  const nat = isNatural(r, r.hands[0]);
+  if (P.hole && (up === 10 || up === 11) && dealerHasBJ(r)) {
+    r.peekBJ = true; r.holeShown = true; r.dealerBJ = true;
+    finalize(r); return;
+  }
+  if (nat) {
+    if (P.hole) { r.holeShown = true; finalize(r); return; }
+    r.phase = 'dealer'; return; // Venezia: il banco prende la seconda carta, poi si paga
+  }
+  r.phase = 'player';
+  advance(r);
+}
+// Passa alla prossima mano da giocare; dopo una divisione la mano riceve la seconda carta.
+function advance(r) {
+  for (let i = 0; i < r.hands.length; i++) {
+    const h = r.hands[i];
+    if (h.done) continue;
+    r.active = i;
+    if (h.cards.length === 1) h.cards.push(r.draw());
+    const hv = handValue(h.cards);
+    if (h.splitAces || hv.total >= 21 || h.doubled) { h.done = true; continue; }
+    return; // questa mano aspetta una decisione
+  }
+  r.phase = 'dealer';
+  r.active = Math.min(r.active, r.hands.length - 1);
+}
+function curHand(r) { return r.hands[r.active]; }
+
+function actHit(r) {
+  const h = curHand(r);
+  h.cards.push(r.draw()); r.acted = true;
+  const hv = handValue(h.cards);
+  if (hv.total >= 21) h.done = true;
+  if (h.done) advance(r);
+  return r;
+}
+function actStand(r) { const h = curHand(r); h.done = true; r.acted = true; advance(r); return r; }
+function actDouble(r) {
+  const h = curHand(r);
+  r.free -= h.bet; r.staked += h.bet; h.bet *= 2; h.doubled = true; r.acted = true;
+  h.cards.push(r.draw()); h.done = true;
+  advance(r); return r;
+}
+function actSplit(r) {
+  const h = curHand(r);
+  const aces = h.cards[0].rank === 'A';
+  r.free -= h.bet; r.staked += h.bet; r.acted = true;
+  const h1 = newHand([h.cards[0]], h.bet, true, aces), h2 = newHand([h.cards[1]], h.bet, true, aces);
+  r.hands.splice(r.active, 1, h1, h2);
+  advance(r); return r;
+}
+function actSurrender(r) {
+  const h = curHand(r);
+  h.surrendered = true; h.done = true; r.acted = true;
+  advance(r); return r;
+}
+function dealerNeedsToPlay(r) {
+  if (!r.P.hole) return true; // a Venezia il banco completa sempre la mano (regola 13 del regolamento)
+  return r.hands.some(function (h) { return !h.surrendered && handValue(h.cards).total <= 21; });
+}
+// Un passo del banco. Restituisce 'reveal' (scopre la carta), 'draw' (pesca) o null quando ha finito (e chiude la mano).
+function dealerStep(r) {
+  if (r.phase !== 'dealer') return null;
+  if (!r.holeShown) {
+    r.holeShown = true;
+    if (!r.P.hole) { r.dealer.push(r.draw()); return 'draw'; }
+    return 'reveal';
+  }
+  if (dealerNeedsToPlay(r) && handValue(r.dealer).total < 17) { r.dealer.push(r.draw()); return 'draw'; }
+  finalize(r);
+  return null;
+}
+// Paga tutte le mani. Valori in euro (la puntata della mano include già il raddoppio).
+function finalize(r) {
+  const P = r.P;
+  const d = handValue(r.dealer).total;
+  const dBJ = r.dealer.length === 2 && d === 21;
+  r.dealerBJ = dBJ;
+  let net = 0;
+  r.results = r.hands.map(function (h) {
+    const hv = handValue(h.cards), p = hv.total;
+    let res, n;
+    if (h.surrendered) { res = 'surrender'; n = -h.bet / 2; }
+    else if (isNatural(r, h)) { if (dBJ) { res = 'push'; n = 0; } else { res = 'blackjack'; n = h.bet * 1.5; } }
+    else if (p > 21) { res = 'lose'; n = -h.bet; }
+    else if (dBJ) { res = 'lose'; n = -h.bet; }
+    else if (d > 21) { res = 'win'; n = h.bet; }
+    else if (p > d) { res = 'win'; n = h.bet; }
+    else if (p < d) { res = 'lose'; n = -h.bet; }
+    else { res = 'push'; n = 0; }
+    h.result = res; h.net = n; net += n;
+    return res;
+  });
+  if (r.insurance > 0) net += dBJ ? 2 * r.insurance : -r.insurance;
+  r.net = net;
+  r.phase = 'done';
+  r.holeShown = true;
+  return r;
+}
+function roundStaked(r) { return r.staked; }
+// Carte viste da tutti (per il conteggio): tutto ciò che è sul tavolo a fine mano.
+function roundCards(r) {
+  let all = r.dealer.slice();
+  r.hands.forEach(function (h) { all = all.concat(h.cards); });
+  return all;
+}
+
+// ---------- strategia applicata a una mano in corso ----------
+function recommend(r) {
+  const h = curHand(r), L = legalMoves(r);
+  const up = cardValue(r.dealer[0].rank);
+  return bestMove(r.P, h.cards, up, { canDouble: L.double, canSplit: L.split, canSurrender: L.surrender });
+}
+// Gioca una mano intera con la strategia giusta (usata dai test e dalla simulazione). Non prende mai l'assicurazione.
+function playPerfect(r) {
+  if (r.phase === 'insurance') answerInsurance(r, false);
+  let guard = 0;
+  while (r.phase === 'player' && guard++ < 60) {
+    const rec = recommend(r);
+    switch (rec.action) {
+      case 'hit': actHit(r); break;
+      case 'stand': actStand(r); break;
+      case 'double': actDouble(r); break;
+      case 'split': actSplit(r); break;
+      case 'surrender': actSurrender(r); break;
+    }
+  }
+  let g2 = 0;
+  while (r.phase === 'dealer' && g2++ < 30) dealerStep(r);
+  return r;
+}
+
+
+// ---------- spiegazioni in parole semplici ----------
+function dealerWord(up) { // "debole" / "media" / "forte"
+  return up <= 6 ? 'debole' : up <= 8 ? 'media' : 'forte';
+}
+function nameOfPair(v) { return v === 11 ? 'Assi' : String(v); }
+const ACTION_NAME = { hit: 'Carta', stand: 'Stai', double: 'Raddoppia', split: 'Dividi', surrender: 'Arrenditi' };
+const ACTION_NAME_LOW = { hit: 'chiedere carta', stand: 'stare', double: 'raddoppiare', split: 'dividere', surrender: 'arrenderti' };
+
+// Riga con i valori attesi: quanto rende in media ogni mossa, per 100 € puntati.
+function evLine(P, cell, up, L) {
+  const ev = evOfCell(P, cell.kind, cell.key, up);
+  if (!ev) return '';
+  const opts = [];
+  if (ev[1] !== null) opts.push(['Carta', ev[1]]);
+  if (ev[0] !== null) opts.push(['Stai', ev[0]]);
+  if (ev[2] !== null && (!L || L.double !== false)) opts.push(['Raddoppia', ev[2]]);
+  if (ev[3] !== null && cell.kind === 'pair') opts.push(['Dividi', ev[3]]);
+  if (ev[4] !== null) opts.push(['Arrenditi', ev[4]]);
+  opts.sort(function (a, b) { return b[1] - a[1]; });
+  if (opts.length < 2) return '';
+  return 'In cifre, ogni 100 € puntati in questa situazione rendono in media: ' +
+    opts.map(function (o) { return o[0] + ' ' + fmtSigned(o[1], ' €'); }).join(', ') + '. Sono medie su molte mani: la singola mano può andare diversamente.';
+}
+
+function handLabel(cell, cards) {
+  if (cell.kind === 'pair') return 'due ' + nameOfPair(cell.key) + ' (' + (cell.key === 11 ? 12 : cell.key * 2) + ' in tutto)';
+  if (cell.kind === 'soft') return cell.key + ' morbido';
+  return String(cell.key);
+}
+
+// Testo del PERCHÉ della mossa giusta. rec = risultato di bestMove; L = mosse permesse adesso; r = mano (opzionale, per i messaggi).
+function explainBody(P, cards, upRank, rec, L, whyDouble) {
+  const cell = rec.cell, up = cardValue(upRank), d = dealerCardName(upRank);
+  const act = rec.action, t = cell.kind === 'pair' ? (cell.key === 11 ? 12 : cell.key * 2) : cell.key;
+  const venezia = P.id === 'venezia';
+  const strong = up >= 9, weak = up <= 6;
+  const parts = [];
+  const lbl = handLabel(cell, cards);
+  const noHole = venezia && (up === 10 || up === 11);
+
+  if (cell.kind === 'pair') {
+    const v = cell.key;
+    if (act === 'split') {
+      if (v === 11) parts.push('Hai due Assi: insieme valgono solo 12. Un Asso da solo parte da 11, la migliore partenza possibile, e ogni 10 o figura ti porta a 21: dividi. Ogni Asso diviso riceve una sola carta.');
+      else if (v === 8) parts.push('Hai due 8, cioè 16: il peggior punteggio possibile. Due 8 separati partono da 8 e possono migliorare: dividi' + (P.id === 'online' && up >= 10 ? ' anche contro ' + d + ' (online la mano finisce subito se il banco ha blackjack, quindi rischi solo la puntata iniziale).' : ', anche se il banco mostra ' + d + '.'));
+      else if (v === 9) parts.push('Hai due 9, cioè 18, e il banco mostra ' + d + '. Contro questa carta un 9 da solo è una buona partenza: dividi e gioca due mani forti invece di un 18 che qui vince meno spesso.');
+      else if (v === 7) parts.push('Hai due 7, cioè 14, e il banco mostra ' + d + '. 14 è una mano debole; contro questa carta due mani che partono da 7 rendono di più: dividi.');
+      else if (v === 6) parts.push('Hai due 6, cioè 12, e il banco mostra ' + d + ': carta debole, il banco rischia di sballare. Dividere mette due mani in gioco proprio quando il banco è in difficoltà.');
+      else if (v === 4) parts.push('Hai due 4, cioè 8, e il banco mostra ' + d + ': è una carta molto debole, il banco sballa spesso. Due mani che partono da 4 rendono più di un solo 8: dividi.');
+      else parts.push('Hai due ' + nameOfPair(v) + ' (' + t + ' in tutto) e il banco mostra ' + d + '. Contro questa carta il banco finisce spesso a 17 o sballa, e due mani che partono da ' + nameOfPair(v) + ' rendono più di un solo ' + t + ': dividi.');
+    } else {
+      // pair non diviso: spiega perché
+      if (v === 10) parts.push('Hai 20 con due carte da 10: è già quasi imbattibile. Dividere rovina una mano fortissima: stai.');
+      else if (v === 9 && act === 'stand') parts.push(up === 7 ? 'Hai due 9, cioè 18, e il banco mostra un 7: probabilmente ha 17, quindi 18 già vince. Dividere rovina una buona mano: stai.' : 'Hai due 9, cioè 18, e il banco mostra ' + d + ': è una carta forte. Due mani da 9 contro questa carta perdono spesso entrambe: tieni il 18 e stai.');
+      else if (v === 8 && act === 'hit') parts.push('Hai due 8, cioè 16, e il banco mostra ' + d + '. A Venezia contro un 10 o un Asso non si divide: metteresti due puntate contro un banco forte e, se il banco ha blackjack, le perderesti entrambe. Si gioca il 16 come mano normale: chiedi carta.');
+      else if (v === 11 && act === 'hit') parts.push('Hai due Assi e il banco mostra un Asso. A Venezia non conviene dividere: metteresti due puntate in gioco e, se il banco ha blackjack, le perderesti entrambe. Si gioca come 12 morbido: chiedi carta.');
+      else if (v === 7 && act === 'hit') parts.push('Hai due 7, cioè 14, e il banco mostra ' + d + ': è una carta forte. Due mani da 7 finirebbero spesso battute entrambe: gioca il 14 come mano normale e chiedi carta.');
+      else if (v === 6 && act === 'hit') parts.push('Hai due 6, cioè 12, e il banco mostra ' + d + '. ' + (up === 7 ? 'Contro un 7 due mani da 6 sono due mani deboli: gioca il 12 e chiedi carta.' : 'Due mani da 6 sarebbero due mani deboli contro una carta così: gioca il 12 e chiedi carta.'));
+      else if (v === 5) parts.push('Hai due 5, cioè 10: un ottimo punto di partenza per fare 20. Non dividere (due mani da 5 sono molto più deboli): ' + (act === 'double' ? 'raddoppia, come con qualsiasi 10.' : 'chiedi carta.'));
+      else if (v === 4) parts.push('Hai due 4, cioè 8: è basso, ma due mani da 4 sono peggio. Chiedi carta: con 8 sei al sicuro dallo sballo.');
+      else if (v <= 3 || v === 2) parts.push('Hai due ' + v + ' (' + t + ' in tutto) e il banco mostra ' + d + '. Qui dividere rende poco: gioca il ' + t + ' come mano normale e chiedi carta, con ' + t + ' sei al sicuro dallo sballo.');
+      else parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. Qui dividere non conviene: gioca la mano come un totale normale (' + ACTION_NAME_LOW[act] + ').');
+    }
+    if (v === 5 && noHole && act === 'hit') parts.push(noHoleDouble(10, up));
+    return parts.join(' ');
+  }
+
+  // ----- mani senza divisione -----
+  if (act === 'surrender') {
+    parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. È una delle situazioni peggiori: chiedendo carta o stando perdi in media più di mezza puntata. Arrendersi costa esattamente metà puntata, quindi qui è la mossa che perde di meno. Si può fare solo come primissima mossa.');
+  } else if (act === 'double') {
+    if (cell.kind === 'hard') {
+      parts.push('Hai ' + t + ': con una sola carta in più hai buone probabilità di arrivare a ' + Math.min(21, t + 10) + ' (basta un 10 o una figura), e il banco mostra ' + d + ', una carta ' + dealerWord(up) + '. Quando sei in vantaggio conviene mettere sul tavolo il doppio: raddoppia. Riceverai una sola carta.');
+      if (t === 11 && venezia) parts.push('Contro un 2-9 si raddoppia; contro 10 e Asso no (vedi sotto).');
+    } else {
+      parts.push('Hai ' + lbl + ': l\'Asso ti protegge dallo sballo, quindi una carta in più non ti fa perdere subito. Il banco mostra ' + d + ', una carta debole: è il momento di raddoppiare. Riceverai una sola carta' + (rec.code.charAt(2) === 'S' ? ' (se non puoi raddoppiare, resta con ' + t + ').' : ' (se non puoi raddoppiare, chiedi carta).'));
+    }
+  } else if (act === 'hit') {
+    if (cell.kind === 'hard' && t <= 11) {
+      parts.push('Hai ' + t + ': qualunque carta arrivi, resti a 21 o meno. Chiedere carta è senza rischio e puoi solo migliorare.' + (t >= 10 ? ' Con ' + t + ' un 10 o una figura ti porta vicinissimo al 21.' : ''));
+      if (rec.code.charAt(0) === 'R' && rec.fallback) parts.push('Qui raddoppiare sarebbe ancora meglio, ma ora non si può' + (whyDouble ? ' (' + lowerFirst(whyDouble) + ')' : ' (si raddoppia solo con le prime due carte)') + ': quindi carta.');
+      else if (t >= 9 && t <= 11 && noHole && t >= 10) parts.push(noHoleDouble(t, up));
+      else if (t >= 9 && t <= 11 && up >= 10 && !venezia) parts.push('Contro ' + d + ' il banco è forte: la carta semplice rende più del raddoppio.');
+      else if (t === 9 && (up === 2 || up >= 7)) parts.push('Contro ' + d + ' il raddoppio rende meno della carta semplice.');
+    } else if (cell.kind === 'hard' && t === 12 && up <= 3) {
+      parts.push('Hai 12 e il banco mostra ' + d + '. È una carta debole, ma con 12 sballi solo pescando un 10 o una figura (4 tipi di carta su 13). Il rischio è piccolo e 12 vale poco: qui conviene chiedere carta.');
+    } else if (cell.kind === 'hard') {
+      parts.push('Hai ' + t + ' e il banco mostra ' + d + ': è una carta forte, con buone probabilità il banco arriva a 17 o più. Fermarti a ' + t + ' perde quasi sempre, quindi conviene rischiare e chiedere carta.');
+      if (rec.code.charAt(0) === 'A' && rec.fallback) parts.push('Online si potrebbe anche arrendersi come prima mossa (costa metà puntata): ora che non è più possibile, si chiede carta.');
+      if (venezia) {
+        const on = codeOf(PROFILES.online, 'hard', t, up);
+        if (on && on.charAt(0) === 'A') parts.push('Online qui ci si arrende (si perde metà puntata); a Venezia la resa non esiste, quindi si chiede carta.' + (noHole ? ' In più, senza carta coperta, il banco con ' + d + ' può ancora avere blackjack, e questo rende la mano ancora peggiore.' : ''));
+      }
+    } else { // morbido
+      if (t === 18) parts.push('Hai 18 morbido e il banco mostra ' + d + ': è una carta forte, il banco arriva spesso a 19 o 20. Con l\'Asso flessibile la carta in più non ti fa sballare, quindi prova a migliorare.');
+      else parts.push('Hai ' + t + ' morbido: l\'Asso può scendere da 11 a 1, quindi con una carta in più sei al sicuro dallo sballo. ' + (t === 17 ? 'Anche 17 morbido va migliorato: è un punteggio basso e vince solo se il banco sballa, mentre con una carta in più puoi salire senza rischio.' : t + ' è poco per vincere: chiedi carta.'));
+      if (rec.code.charAt(0) === 'R' && rec.fallback) parts.push('Qui raddoppiare sarebbe ancora meglio, ma ora non si può' + (whyDouble ? ' (' + lowerFirst(whyDouble) + ')' : ' (si raddoppia solo con le prime due carte)') + ': quindi carta.');
+    }
+  } else if (act === 'stand') {
+    if (cell.kind === 'hard' && t >= 17) {
+      if (t === 21) parts.push('Hai 21: è il massimo. Stai.');
+      else parts.push('Hai ' + t + ': è un buon punteggio. Da ' + t + ' sballi con qualsiasi carta da ' + (22 - t) + ' in su, quindi una carta in più è un rischio troppo alto. Stai, qualunque carta mostri il banco (ora ' + d + ').');
+    } else if (cell.kind === 'hard') {
+      parts.push('Hai ' + t + ' e il banco mostra ' + d + ': è una carta debole. Il banco deve pescare fino ad arrivare almeno a 17 e ha buone probabilità di sballare, quindi conviene stare e lasciarlo sbagliare.');
+    } else {
+      if (t >= 19) parts.push('Hai ' + t + ' morbido: è un punteggio alto. Stai e tieniti il vantaggio.');
+      else if (rec.code.charAt(0) === 'R') parts.push('Hai 18 morbido e il banco mostra ' + d + ': contro una carta debole raddoppiare rende di più, ma ora non si può' + (whyDouble ? ' (' + lowerFirst(whyDouble) + ')' : '') + ': quindi stai, 18 vince spesso.');
+      else parts.push('Hai 18 morbido e il banco mostra ' + d + ': contro questa carta 18 è un punteggio che vince spesso. Stai.');
+    }
+  }
+  return parts.join(' ');
+}
+function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, '') : s; }
+// Frase della regola europea: senza carta coperta, contro 10 o Asso, il banco può ancora avere blackjack.
+function noHoleDouble(t, up) {
+  return 'Senza carta coperta non si raddoppia ' + t + ' contro ' + (up === 11 ? 'un Asso' : 'un 10') + ': il banco può ancora fare blackjack dopo che hai raddoppiato, e in quel caso perdi il doppio (tutta la puntata raddoppiata). Quindi carta semplice.';
+}
+// Spiegazione con una sola riga di cifre, alla fine.
+function explainMove(P, cards, upRank, rec, L, whyDouble) {
+  const body = explainBody(P, cards, upRank, rec, L, whyDouble);
+  const ev = evLine(P, rec.cell, cardValue(upRank), L);
+  return body + (ev ? ' ' + ev : '');
+}
+// Quante carte su 13 (10, J, Q, K contano come quattro) fanno sballare un totale duro t con una carta sola.
+function bustRanks(t) {
+  let n = 0;
+  for (let v = 22 - t; v <= 10; v++) if (v >= 2) n += (v === 10 ? 4 : 1);
+  if (22 - t <= 1) n += 1; // anche l'Asso (vale 1) farebbe sballare: solo oltre 21
+  return Math.min(n, 13);
+}
+// Perché la mossa scelta è peggiore di quella giusta: sempre a parole, mai cifre (le cifre stanno nella riga finale).
+function whyWorse(P, cell, up, chosen, best) {
+  const venezia = P.id === 'venezia', noHole = venezia && up >= 10;
+  const name = up === 11 ? 'un Asso' : 'un ' + up;
+  const soft = cell.kind === 'soft';
+  const t = cell.kind === 'pair' ? (cell.key === 11 ? 12 : cell.key * 2) : cell.key;
+  const v = cell.kind === 'pair' ? cell.key : 0;
+  const hand = soft ? t + ' morbido' : String(t);
+  const risk = (!soft && t >= 12) ? ' Da ' + t + ' sballi con ' + bustRanks(t) + ' carte su 13.' : '';
+  const W = ACTION_NAME[chosen] + ' qui è peggio: ';
+  if (chosen === 'double') {
+    if (noHole) return W + 'a Venezia il banco non ha la carta coperta, quindi contro ' + name + ' può ancora fare blackjack dopo che hai raddoppiato, e in quel caso perdi il doppio (tutta la puntata raddoppiata). Con una sola carta in più il vantaggio non compensa questo rischio.';
+    if (best === 'stand') return W + 'con ' + hand + ' hai già un buon punteggio e con una sola carta in più rischi di sballare, senza poter più fermarti.' + risk;
+    if (best === 'surrender') return W + 'raddoppiando metti in gioco due puntate in una situazione in cui se ne perde già più di mezza.';
+    if (best === 'split') return W + 'due mani che partono da ' + nameOfPair(v) + ' rendono più di un raddoppio solo.';
+    if (best === 'hit') return W + 'contro ' + name + ' il banco non è abbastanza debole, o la tua mano non è abbastanza forte: mettere il doppio sul tavolo costa più di quanto rende, e dopo il raddoppio non puoi più chiedere altre carte.' + risk;
+    return W + 'dopo il raddoppio hai una sola carta e nessuna scelta: qui conviene tenere la puntata semplice.';
+  }
+  if (chosen === 'hit') {
+    if (best === 'stand') {
+      if (soft) return W + hand + ' è già un punteggio che vince spesso contro ' + name + ', e una carta in più rischia di peggiorarlo.';
+      return up <= 6
+        ? W + 'il banco mostra ' + name + ', una carta debole che spesso lo porta a sballare. Chiedendo carta rischi di sballare tu per primo e di buttare via quel vantaggio.' + risk
+        : W + 'con ' + t + ' il punteggio è già buono e chiedere carta rischia di farti sballare.' + risk;
+    }
+    if (best === 'double') return W + 'qui sei in vantaggio e raddoppiare rende di più: con la carta semplice metti in gioco una puntata sola.';
+    if (best === 'split') return W + 'due mani che partono da ' + nameOfPair(v) + ' contro ' + name + ' rendono più di una sola mano da ' + t + '.';
+    if (best === 'surrender') return W + 'con ' + hand + ' contro ' + name + ' chiedere carta perde in media più di mezza puntata; arrendersi costa esattamente mezza puntata.';
+  }
+  if (chosen === 'stand') {
+    if (best === 'hit') {
+      if (soft) return W + 'fermarti a ' + hand + ' vince solo se il banco sballa, e con l\'Asso flessibile una carta in più non ti fa sballare: puoi solo migliorare.';
+      if (t <= 11) return W + 'con ' + t + ' non rischi di sballare con una carta sola: fermarti è un punteggio troppo basso.';
+      return W + 'il banco mostra ' + name + ', una carta ' + dealerWord(up) + ': con buone probabilità arriva a 17 o più, e fermarti a ' + t + ' perde quasi sempre.';
+    }
+    if (best === 'double') return W + 'stando lasci sul tavolo un vantaggio: qui conviene raddoppiare.';
+    if (best === 'split') return W + 'due mani che partono da ' + nameOfPair(v) + ' rendono più di un solo ' + t + '.';
+    if (best === 'surrender') return W + 'con ' + hand + ' contro ' + name + ' stare perde in media più di mezza puntata.';
+  }
+  if (chosen === 'split') {
+    if (noHole && (v === 8 || v === 11)) return W + 'a Venezia il banco non ha la carta coperta, quindi contro ' + name + ' può ancora fare blackjack: dividendo avresti due puntate in gioco e le perderesti tutte e due.';
+    if (v === 10) return W + 'dividere due 10 rovina un 20, che vince quasi sempre.';
+    if (v === 5) return W + 'due 5 valgono 10, ottimo per raddoppiare o fare 20; due mani da 5 sono molto più deboli.';
+    if (v === 4) return W + 'due 4 valgono 8 e con 8 non si sballa: due mani da 4 sono più deboli di una sola mano da 8 giocata bene.';
+    return W + 'contro ' + name + ' due mani che partono da ' + nameOfPair(v) + ' rendono meno che giocare ' + t + ' come mano sola.';
+  }
+  if (chosen === 'surrender') return W + 'arrendersi costa sempre mezza puntata, e qui ' + ACTION_NAME_LOW[best] + ' perde in media meno.';
+  return W + ACTION_NAME_LOW[best] + ' è la mossa che rende di più in questa situazione.';
+}
+// Spiegazione completa di una scelta: prima perché quella scelta è peggiore (se lo è), poi perché la giusta è giusta, poi una sola riga di cifre.
+function explainChoice(P, cards, upRank, rec, L, chosen, whyDouble) {
+  const up = cardValue(upRank);
+  const body = explainBody(P, cards, upRank, rec, L, whyDouble);
+  const ev = evLine(P, rec.cell, up, L);
+  const worse = chosen === rec.action ? '' : whyWorse(P, rec.cell, up, chosen, rec.action);
+  let b2 = body;
+  if (worse && /perdi il doppio/.test(worse)) { // la regola europea è già spiegata sopra: non ripeterla
+    const tt = rec.cell.kind === 'pair' ? (rec.cell.key === 11 ? 12 : rec.cell.key * 2) : rec.cell.key;
+    b2 = body.split(' ' + noHoleDouble(tt, up)).join('');
+  }
+  return (worse ? worse + ' ' : '') + b2 + (ev ? ' ' + ev : '');
+}
+
+// Assicurazione e blackjack alla pari.
+function insuranceExplain(P, shoeCards, tc, usingCount, isEvenMoney) {
+  const tens = 96, total = 311;
+  let s = '';
+  if (isEvenMoney) {
+    s += 'Blackjack alla pari: incassi subito 1 puntata invece di aspettare. Ma il blackjack paga 3 a 2, e il banco ha un blackjack solo in circa il 31% dei casi: rifiutando prendi in media 1,5 × 69% ≈ 1,04 puntate, accettando esattamente 1. Quindi in media è meglio rifiutare (e a Venezia la mano si risolve dopo che il banco prende la seconda carta).';
+  } else {
+    s += 'L\'assicurazione paga 2 a 1 e vince solo se il banco ha un 10 o una figura sotto l\'Asso. Per andare in pari servirebbe che le carte da 10 fossero almeno 1 su 3 (33,3%). Con 6 mazzi pieni sono circa 30,9% (96 su 311): quindi in media perdi. È una scommessa a parte che il casinò paga male.';
+  }
+  if (usingCount) {
+    s += ' Con il conteggio reale a ' + fmtNum(tc, 1) + (tc >= 3 ? ' (+3 o più) le carte da 10 rimaste sono tante: qui l\'assicurazione conviene.' : ' (sotto +3) le carte da 10 non sono abbastanza: non conviene.');
+  } else {
+    s += ' Solo contando le carte (sezione Conteggio) con conteggio reale +3 o più cambia.';
+  }
+  return s;
+}
+
+// ---------- probabilità (pannello) ----------
+const PROB_VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+function unseenCounts(shoe, hole) {
+  const c = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < shoe.length; i++) c[cardValue(shoe[i].rank)]++;
+  if (hole) c[cardValue(hole.rank)]++;
+  return c;
+}
+function sumCounts(c) { let n = 0; for (let i = 2; i <= 11; i++) n += c[i]; return n; }
+function holeForbidden(up, v) { return (up === 11 && v === 10) || (up === 10 && v === 11); }
+
+let __dealerCache = {}, __dealerCacheSize = 0;
+// Distribuzione finale del banco: [17, 18, 19, 20, 21, sballa, blackjack]. peek = true: la carta coperta esiste già e non è blackjack.
+function dealerOutcomes(counts, up, peek) {
+  const key = up + ':' + (peek ? 'p' : 'n') + ':' + counts.join(',');
+  if (__dealerCache[key]) return __dealerCache[key];
+  const c = counts.slice();
+  const drawn = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const memo = {};
+  function rec(hard, ace, n, k) {
+    if (hard > 21) return [0, 0, 0, 0, 0, 1, 0];
+    const val = (ace && hard + 10 <= 21) ? hard + 10 : hard;
+    if (val >= 17) { const r = [0, 0, 0, 0, 0, 0, 0]; if (val === 21 && k === 2) r[6] = 1; else r[val - 17] = 1; return r; }
+    if (n <= 0) return [1, 0, 0, 0, 0, 0, 0]; // caso teorico: scarpa vuota
+    const mk = drawn.join(',');
+    if (memo[mk]) return memo[mk];
+    const out = [0, 0, 0, 0, 0, 0, 0];
+    for (let j = 0; j < PROB_VALUES.length; j++) {
+      const v = PROB_VALUES[j];
+      if (!c[v]) continue;
+      const p = c[v] / n;
+      c[v]--; drawn[v]++;
+      const sub = rec(hard + (v === 11 ? 1 : v), ace || v === 11, n - 1, k + 1);
+      c[v]++; drawn[v]--;
+      for (let q = 0; q < 7; q++) out[q] += p * sub[q];
+    }
+    memo[mk] = out;
+    return out;
+  }
+  const n = sumCounts(c);
+  let allowed = 0, j, v;
+  for (j = 0; j < PROB_VALUES.length; j++) { v = PROB_VALUES[j]; if (!(peek && holeForbidden(up, v))) allowed += c[v]; }
+  const res = [0, 0, 0, 0, 0, 0, 0];
+  const upHard = up === 11 ? 1 : up;
+  for (j = 0; j < PROB_VALUES.length && allowed > 0; j++) {
+    v = PROB_VALUES[j];
+    if (!c[v] || (peek && holeForbidden(up, v))) continue;
+    const ph = c[v] / allowed;
+    c[v]--; drawn[v]++;
+    const sub = rec(upHard + (v === 11 ? 1 : v), up === 11 || v === 11, n - 1, 2);
+    c[v]++; drawn[v]--;
+    for (let q = 0; q < 7; q++) res[q] += ph * sub[q];
+  }
+  if (__dealerCacheSize > 300) { __dealerCache = {}; __dealerCacheSize = 0; }
+  __dealerCache[key] = res; __dealerCacheSize++;
+  return res;
+}
+// Probabilità di sballare chiedendo carta.
+function hitBustProb(counts, up, hardMin, peek) {
+  const n = sumCounts(counts);
+  let allowed = 0, busts = 0, j, v;
+  if (n < 2) return 0;
+  const isBust = function (x) { return hardMin + (x === 11 ? 1 : x) > 21; };
+  for (j = 0; j < PROB_VALUES.length; j++) {
+    v = PROB_VALUES[j];
+    if (!(peek && holeForbidden(up, v))) allowed += counts[v];
+    if (isBust(v)) busts += counts[v];
+  }
+  if (!peek) return busts / n;
+  if (!allowed) return busts / n;
+  let p = 0;
+  for (j = 0; j < PROB_VALUES.length; j++) {
+    v = PROB_VALUES[j];
+    if (!counts[v] || holeForbidden(up, v)) continue;
+    p += (counts[v] / allowed) * (busts - (isBust(v) ? 1 : 0)) / (n - 1);
+  }
+  return p;
+}
+// Tutto il pannello in una chiamata (puntata singola). In "perdi" rientra anche il blackjack del banco.
+function computeProbs(counts, up, playerCards, peek) {
+  let hardMin = 0, aces = 0;
+  for (let i = 0; i < playerCards.length; i++) {
+    const v = cardValue(playerCards[i].rank);
+    if (v === 11) { aces++; hardMin += 1; } else hardMin += v;
+  }
+  const total = (aces && hardMin + 10 <= 21) ? hardMin + 10 : hardMin;
+  const dist = dealerOutcomes(counts, up, peek);
+  let win = dist[5], push = 0, lose = dist[6];
+  for (let d = 17; d <= 21; d++) {
+    const pd = dist[d - 17];
+    if (d < total) win += pd; else if (d === total) push += pd; else lose += pd;
+  }
+  const hitBust = Math.min(1, Math.max(0, hitBustProb(counts, up, hardMin, peek)));
+  return { total: total, soft: aces > 0 && hardMin + 10 <= 21, dealerBust: dist[5], dealerBJ: dist[6], dist: dist,
+    hitBust: hitBust, hitSafe: 1 - hitBust, win: win, push: push, lose: lose };
+}
+
+// ---------- esame: scelta e costruzione delle mani ----------
+function allCells(P, filter) { // [{kind,key,up}]
+  const out = [];
+  const T = TABLES[P.id].cells;
+  ['hard', 'soft', 'pair'].forEach(function (kind) {
+    if (filter && filter !== 'all' && filter !== kind) return;
+    Object.keys(T[kind]).forEach(function (k) {
+      const key = Number(k);
+      if (kind === 'hard' && (key < 5 || key > 20)) return;
+      if (kind === 'soft' && (key < 13 || key > 20)) return;
+      for (let up = 2; up <= 11; up++) out.push({ kind: kind, key: key, up: up });
+    });
+  });
+  return out;
+}
+// Peso di una casella: più alto per le difficili e per quelle sbagliate. errs = { chiave: [domande, errori] }.
+function cellWeight(P, c, errs) {
+  const code = codeOf(P, c.kind, c.key, c.up);
+  let w = isObvious(c.kind, c.key) ? 0.15 : 1;
+  if (code.length > 1 || code === 'D' || code.charAt(0) === 'R') w += 0.8; // caselle di raddoppio, divisione, resa
+  const e = errs && errs[cellKey(c.kind, c.key, c.up)];
+  if (e) w += 6 * (e[1] / Math.max(e[0], 1)) + 0.5 * Math.min(e[1], 6);
+  else w += 0.3; // mai incontrata: leggero bonus
+  return w;
+}
+function pickCell(P, filter, errs, rng) {
+  rng = rng || Math.random;
+  const cells = allCells(P, filter);
+  let sum = 0; const ws = cells.map(function (c) { const w = cellWeight(P, c, errs); sum += w; return w; });
+  let x = rng() * sum;
+  for (let i = 0; i < cells.length; i++) { x -= ws[i]; if (x < 0) return cells[i]; }
+  return cells[cells.length - 1];
+}
+function pickRank(v, rng) { // rango casuale per un valore
+  if (v === 11) return 'A';
+  if (v === 10) return ['10', 'J', 'Q', 'K'][Math.floor(rng() * 4)];
+  return String(v);
+}
+function randSuit(rng) { return SUITS[Math.floor(rng() * 4)]; }
+// Costruisce le carte per una casella. Con extra = true prova a usare 3 carte (per fare vedere che il raddoppio non c'è).
+function makeCards(P, cell, rng, extra) {
+  rng = rng || Math.random;
+  const mk = function (vals) { return vals.map(function (v) { return { rank: pickRank(v, rng), suit: randSuit(rng) }; }); };
+  let vals = null;
+  if (cell.kind === 'pair') {
+    const v = cell.key;
+    if (v === 10) { let a = pickRank(10, rng), b = pickRank(10, rng); if (P.splitByRank) b = a; return [{ rank: a, suit: randSuit(rng) }, { rank: b, suit: randSuit(rng) }]; }
+    vals = [v, v];
+  } else if (cell.kind === 'soft') {
+    const rest = cell.key - 11; // somma delle altre carte
+    if (extra && rest >= 4) {
+      for (let k = 0; k < 40 && !vals; k++) { const a = 2 + Math.floor(rng() * 8); const b = rest - a; if (b >= 2 && b <= 9) vals = [11, a, b]; }
+    }
+    if (!vals) vals = [11, rest];
+  } else {
+    const h = cell.key;
+    if (extra && h >= 9) {
+      for (let k = 0; k < 60 && !vals; k++) { const a = 2 + Math.floor(rng() * 8); const b = 2 + Math.floor(rng() * 8); const c3 = h - a - b; if (c3 >= 2 && c3 <= 10 && !(a === b && b === c3 && false)) vals = [a, b, c3]; }
+    }
+    if (!vals) {
+      const options = [];
+      for (let a = 2; a <= 10; a++) { const b = h - a; if (b >= 2 && b <= 10 && a !== b && a <= b) options.push([a, b]); }
+      if (h === 20) options.push([10, 10]);
+      if (!options.length) options.push([2, h - 2 >= 2 ? h - 2 : 2]);
+      const o = options[Math.floor(rng() * options.length)];
+      vals = rng() < 0.5 ? o : [o[1], o[0]];
+    }
+  }
+  const cards = mk(vals);
+  if (cell.kind === 'hard' && cards.length === 2 && vals[0] === 10 && vals[1] === 10 && P.splitByRank && cards[0].rank !== cards[1].rank) { /* K+Q a Venezia: non coppia, resta 20 duro */ }
+  return cards;
+}
+// Mosse ammesse in una domanda dell'esame (prime due carte, o 3 carte senza raddoppio).
+function examLegal(P, cards) {
+  const hv = handValue(cards);
+  const first = cards.length === 2;
+  const fake = { P: P, hands: [newHand(cards, 1, false, false)], active: 0, phase: 'player', free: 1e9, acted: false };
+  const L = legalMoves(fake);
+  return { hit: true, stand: L.stand, double: first && L.double, split: first && L.split, surrender: first && L.surrender, standReason: L.standReason };
+}
+// CORE-END
+
+
+// ============================================================
+// Parte che tocca la pagina (DOM): tavolo, saldo, esame, tabella, conteggio, regole.
+// ============================================================
+(function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); };
+  const DELAY = 750;
+  const KEY = 'bjAllenatore', SCHEMA = 1;
+  const START_BANK = 1000, MIN_BET = 5, MAX_HISTORY = 1500;
+  const TAB_NAMES = ['gioca', 'saldo', 'esame', 'tabella', 'conta', 'regole'];
+
+  // ---------- memoria del browser ----------
+  function defaults() {
+    return {
+      v: SCHEMA, profile: 'venezia', csm: true, decks: 6, showProb: true, showCount: false, reminder: false,
+      bankroll: START_BANK, lastBet: 10, history: [START_BANK],
+      stats: { venezia: { hands: 0, initial: 0, staked: 0, net: 0 }, online: { hands: 0, initial: 0, staked: 0, net: 0 } },
+      score: { total: 0, correct: 0, all: 0, allCorrect: 0, streak: 0, best: 0 },
+      errors: { venezia: {}, online: {} },
+      exam: { series: 0, bestRight: 0 }
+    };
+  }
+  let S = defaults();
+  const num = function (x, d) { return typeof x === 'number' && isFinite(x) ? x : d; };
+  function load() {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (!s || s.v !== SCHEMA) return;
+      const d = defaults();
+      S = d;
+      if (s.profile === 'online') S.profile = 'online';
+      S.csm = s.csm !== false; S.decks = s.decks === 8 ? 8 : 6;
+      S.showProb = s.showProb !== false; S.showCount = !!s.showCount; S.reminder = !!s.reminder;
+      S.bankroll = Math.max(0, num(s.bankroll, START_BANK)); S.lastBet = Math.max(MIN_BET, num(s.lastBet, 10));
+      if (Array.isArray(s.history) && s.history.length) S.history = s.history.filter(function (x) { return typeof x === 'number' && isFinite(x); }).slice(-MAX_HISTORY);
+      if (!S.history.length) S.history = [S.bankroll];
+      ['venezia', 'online'].forEach(function (id) {
+        const t = s.stats && s.stats[id];
+        if (t) S.stats[id] = { hands: num(t.hands, 0), initial: num(t.initial, 0), staked: num(t.staked, 0), net: num(t.net, 0) };
+        const e = s.errors && s.errors[id];
+        if (e && typeof e === 'object') Object.keys(e).forEach(function (k) { if (Array.isArray(e[k]) && e[k].length === 2) S.errors[id][k] = [num(e[k][0], 0), num(e[k][1], 0)]; });
+      });
+      if (s.score) S.score = { total: num(s.score.total, 0), correct: num(s.score.correct, 0), all: num(s.score.all, 0), allCorrect: num(s.score.allCorrect, 0), streak: num(s.score.streak, 0), best: num(s.score.best, 0) };
+      if (s.exam) S.exam = { series: num(s.exam.series, 0), bestRight: num(s.exam.bestRight, 0) };
+    } catch (e) { S = defaults(); }
+  }
+  function save() {
+    try { if (window.localStorage) window.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* memoria piena o bloccata: si va avanti */ }
+  }
+  function curP() { return PROFILES[S.profile]; }
+  function round2(x) { return Math.round(x * 100) / 100; }
+
+  // ---------- scarpa e conteggio ----------
+  let shoe = [], shoeKey = '', runBase = 0, shoeNote = '';
+  function usesCsm(P) { return P.id === 'venezia' && S.csm; }
+  function numDecks(P) { return P.id === 'online' ? S.decks : 6; }
+  function prepareShoe(P) {
+    const dk = numDecks(P), mode = usesCsm(P) ? 'csm' : 'shoe', key = P.id + ':' + dk + ':' + mode;
+    let re = false;
+    if (key !== shoeKey || mode === 'csm') re = true;
+    else if (P.id === 'venezia' && shoe.length <= 78) re = true; // taglio a circa un mazzo e mezzo dalla fine
+    else if (P.id === 'online' && shoe.length < dk * 52 * 0.25) re = true;
+    shoeNote = '';
+    if (re) { shoe = shuffle(buildDeck(dk)); runBase = 0; shoeKey = key; if (mode === 'shoe') shoeNote = 'Scarpa appena rimescolata.'; }
+  }
+  function drawCard() { if (!shoe.length) shoe = shuffle(buildDeck(numDecks(curP()))); return shoe.pop(); }
+  function roundCount(r) { // conteggio delle carte che si vedono adesso
+    let c = 0;
+    r.dealer.forEach(function (card, i) { if (i === 0 || r.holeShown || !r.P.hole) c += hiLo(card.rank); });
+    r.hands.forEach(function (h) { h.cards.forEach(function (card) { c += hiLo(card.rank); }); });
+    return c;
+  }
+
+  // ---------- stato della partita ----------
+  let R = null, uiPhase = 'bet', bet = 10, shown = new Set(), decisions = [], mistakesThisRound = 0;
+  let timers = [];
+  function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  const els = {
+    bankTop: $('bankTop'), dealerHand: $('dealerHand'), dealerTotal: $('dealerTotal'), playerHands: $('playerHands'), betShown: $('betShown'),
+    info: $('info'), feedback: $('feedback'), outcome: $('outcome'), deckInfo: $('deckInfo'),
+    betPanel: $('betPanel'), betAmount: $('betAmount'), betHint: $('betHint'), insPanel: $('insPanel'), insText: $('insText'),
+    actions: $('actions'), actionHint: $('actionHint'), next: $('btnNext'), probPanel: $('probPanel'), probBody: $('probBody'), probSummary: $('probSummary'),
+    countBox: $('countBox'), dealerArea: $('dealerArea')
+  };
+
+  // ---------- disegno delle carte ----------
+  function cardEl(card, hidden, flip, big) {
+    const div = document.createElement('div');
+    if (hidden) {
+      div.className = 'card back' + (shown.has('hole') ? '' : ' new') + (big ? ' big' : '');
+      shown.add('hole');
+      div.setAttribute('role', 'img'); div.setAttribute('aria-label', 'carta coperta');
+      return div;
+    }
+    const isNew = !flip && !shown.has(card);
+    shown.add(card);
+    const red = card.suit === '♥' || card.suit === '♦';
+    div.className = 'card' + (red ? ' red' : '') + (flip ? ' flip' : (isNew ? ' new' : '')) + (big ? ' big' : '');
+    div.setAttribute('role', 'img'); div.setAttribute('aria-label', card.rank + ' di ' + suitName(card.suit));
+    div.innerHTML = '<span class="corner">' + card.rank + '<br>' + card.suit + '</span><span class="pip">' + card.suit + '</span>';
+    return div;
+  }
+  function suitName(s) { return s === '♠' ? 'picche' : s === '♥' ? 'cuori' : s === '♦' ? 'quadri' : 'fiori'; }
+  function cardText(c) { return c.rank + c.suit; }
+  function upLabel(card) { return card.rank === 'A' ? 'Asso (1 o 11)' : String(cardValue(card.rank)); }
+  const RESULT_LABEL = { win: 'vinta', lose: 'persa', push: 'pareggio', blackjack: 'blackjack', surrender: 'resa', evenmoney: 'alla pari' };
+
+  function totalLabel(cards, natural) {
+    const hv = handValue(cards);
+    if (natural) return 'Blackjack!';
+    if (hv.total > 21) return hv.total + ' <small>sballato</small>';
+    if (hv.soft) return hv.total + ' morbido <small>Asso contato 11</small>';
+    return String(hv.total);
+  }
+
+  function bankShown() {
+    if (R && R.phase !== 'done') return R.free;
+    return S.bankroll;
+  }
+  function renderBank() { els.bankTop.textContent = fmtEur(bankShown()); }
+
+  function render(opts) {
+    opts = opts || {};
+    const P = R ? R.P : curP();
+    const hands = R ? R.hands : [], multi = hands.length > 1;
+    els.playerHands.innerHTML = '';
+    els.playerHands.className = 'hands' + (multi ? ' multi n' + hands.length : '') + (R && R.phase === 'done' ? ' over' : '');
+    hands.forEach(function (h, i) {
+      const block = document.createElement('div');
+      const active = uiPhase === 'play' && R.phase === 'player' && i === R.active;
+      block.className = 'pblock' + (active ? ' active' : '');
+      const label = multi ? '<span class="hlabel">mano ' + (i + 1) + ' di ' + hands.length + (h.splitAces ? ' (Asso diviso)' : '') + ' · ' + fmtEur(h.bet) + '</span>' : '';
+      const res = R.results && multi ? ' <span class="badge">' + RESULT_LABEL[R.results[i]] + '</span>' : '';
+      const natural = isNatural(R, h);
+      block.innerHTML = '<div class="area-head">' + (label || '<span></span>') + '<span class="total">' + (h.cards.length ? totalLabel(h.cards, natural) : '') + res + '</span></div>';
+      const row = document.createElement('div');
+      row.className = 'hand' + (h.cards.length > (multi ? 3 : 5) ? ' many' : '');
+      h.cards.forEach(function (c, ci) {
+        const el = cardEl(c, false, false);
+        if (h.doubled && ci === 2 - 1 + 0 && false) el.classList.add('sideways');
+        row.appendChild(el);
+      });
+      block.appendChild(row);
+      els.playerHands.appendChild(block);
+    });
+    els.dealerHand.innerHTML = '';
+    if (R) {
+      const d = R.dealer;
+      els.dealerHand.className = 'hand' + (d.length > 5 ? ' many' : '');
+      d.forEach(function (c, i) {
+        const hidden = i === 1 && P.hole && !R.holeShown;
+        els.dealerHand.appendChild(cardEl(c, hidden, i === 1 && !!opts.flip));
+      });
+      if (!P.hole && d.length === 1 && R.phase !== 'done') {
+        const ph = document.createElement('div'); ph.className = 'card back'; ph.style.opacity = '0.25'; ph.setAttribute('aria-label', 'la seconda carta del banco arriva dopo di te'); ph.setAttribute('role', 'img');
+        els.dealerHand.appendChild(ph);
+      }
+      const hidden2 = P.hole && !R.holeShown;
+      els.dealerTotal.innerHTML = (hidden2 || (!P.hole && d.length === 1)) ? 'mostra ' + upLabel(d[0]) : totalLabel(d, d.length === 2 && handValue(d).total === 21);
+      const stake = R.hands.reduce(function (s, h) { return s + h.bet; }, 0) + R.insurance;
+      els.betShown.textContent = 'puntata ' + fmtEur(stake);
+    } else {
+      els.dealerHand.className = 'hand';
+      els.dealerTotal.textContent = '';
+      els.betShown.textContent = '';
+    }
+    renderBank();
+    renderDeckInfo();
+    renderCount();
+    setButtons();
+  }
+
+  function renderDeckInfo() {
+    const P = R ? R.P : curP();
+    if (usesCsm(P)) els.deckInfo.textContent = 'Mescolatrice continua: a ogni mano si riparte da 6 mazzi completi.';
+    else if (shoe.length) els.deckInfo.textContent = 'Carte rimaste nella scarpa: ' + shoe.length + ' su ' + numDecks(P) * 52 + (shoeNote ? ' (' + shoeNote.toLowerCase().replace(/\.$/, '') + ')' : '');
+    else els.deckInfo.textContent = '';
+  }
+  function renderCount() {
+    const P = R ? R.P : curP();
+    if (!S.showCount) { els.countBox.hidden = true; return; }
+    els.countBox.hidden = false;
+    if (usesCsm(P)) {
+      els.countBox.className = 'box note';
+      els.countBox.innerHTML = '<p>Con la mescolatrice continua contare non serve: le carte giocate tornano nel mazzo a ogni mano. Spegnila nelle opzioni per giocare col sabot (tavoli riservati).</p>';
+      return;
+    }
+    const running = runBase + (R ? roundCount(R) : 0);
+    const left = Math.max(shoe.length, 1) / 52;
+    const tc = running / left;
+    els.countBox.className = 'box';
+    els.countBox.innerHTML = '<p><strong>Conteggio corrente: ' + signed(running) + '</strong> · mazzi rimasti: ' + fmtNum(left, 1) + ' · <strong>conteggio reale: ' + signed1(tc) + '</strong></p>' +
+      '<p class="muted small">Esempio di puntata (solo per esercizio, non un consiglio): ' + fmtEur(exampleUnits(tc) * MIN_BET) + ' (' + exampleUnits(tc) + (exampleUnits(tc) === 1 ? ' unità' : ' unità') + ', con unità = ' + fmtEur(MIN_BET) + '). Conteggio reale +1 o meno = 1 unità, poi una in più per ogni punto.</p>';
+  }
+  function exampleUnits(tc) { return tc <= 1 ? 1 : Math.min(8, Math.floor(tc)); }
+  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
+  function signed1(x) { const r = Math.round(x * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + fmtNum(Math.abs(r), 1); }
+  function currentTrueCount() {
+    const running = runBase + (R ? roundCount(R) : 0);
+    return running / (Math.max(shoe.length, 1) / 52);
+  }
+
+  function say(text) { els.info.textContent = text.charAt(0).toUpperCase() + text.slice(1); }
+  function handName() { return R.hands.length > 1 ? 'Mano ' + (R.active + 1) + ': ' : ''; }
+
+  // ---------- pulsanti ----------
+  function setButtons() {
+    const inBet = uiPhase === 'bet', inIns = uiPhase === 'insurance', inPlay = uiPhase === 'play', inWait = uiPhase === 'wait';
+    els.betPanel.hidden = !inBet;
+    els.insPanel.hidden = !inIns;
+    els.actions.hidden = !(inPlay || inWait);
+    els.next.hidden = uiPhase !== 'done';
+    if (inBet) renderBetPanel();
+    if (inIns) renderInsPanel();
+    let hint = '';
+    if (inPlay || inWait) {
+      const L = inPlay && R && R.phase === 'player' ? legalMoves(R) : legalMoves({ P: R.P, hands: [], active: 0, phase: 'x', free: 0 });
+      const h = inPlay && R.phase === 'player' ? curHand(R) : null;
+      const P = R.P;
+      const ruleDouble = !!h && doubleAllowedByRule(P, h);
+      const ruleSplit = !!h && h.cards.length === 2 && isPair(P, h.cards) && !h.splitAces && R.hands.length < P.maxHands;
+      $('btnHit').disabled = !L.hit;
+      $('btnStand').disabled = !L.stand;
+      $('btnDouble').hidden = !ruleDouble; $('btnDouble').disabled = !L.double;
+      $('btnSplit').hidden = !ruleSplit; $('btnSplit').disabled = !L.split;
+      $('btnSurrender').hidden = !L.surrender;
+      if (inPlay && h) {
+        if (!L.stand) hint = L.standReason;
+        if (ruleDouble && !L.double) hint += ' Per raddoppiare ti serve altro saldo.';
+        if (ruleSplit && !L.split) hint += ' Per dividere ti serve altro saldo.';
+      }
+    }
+    els.actionHint.textContent = hint.trim();
+    updateProbPanel();
+  }
+  function renderBetPanel() {
+    els.betAmount.textContent = fmtEur(bet);
+    const bank = S.bankroll;
+    document.querySelectorAll('.chip').forEach(function (b) { b.disabled = bet + Number(b.dataset.chip) > bank; });
+    $('btnDeal').disabled = bet < MIN_BET || bet > bank;
+    $('btnClear').disabled = bet === 0;
+    $('btnRebet').disabled = S.lastBet > bank || S.lastBet < MIN_BET;
+    $('btnRefill').hidden = bank >= MIN_BET;
+    let h = 'Puntata minima ' + fmtEur(MIN_BET) + '. Tocca i gettoni per aggiungere.';
+    if (bank < MIN_BET) h = 'Hai finito i soldi finti: ricarica per continuare. (A Venezia ti fermeresti: è proprio il punto.)';
+    else if (curP().id === 'venezia') h += ' Chi gioca da solo al tavolo deve puntare su almeno due caselle: qui ne giochi una sola per semplicità.';
+    els.betHint.textContent = h;
+  }
+  function renderInsPanel() {
+    const nat = offersEvenMoney(R), amt = insuranceAmount(R);
+    if (nat) {
+      els.insText.textContent = 'Hai blackjack e il banco mostra un Asso. Vuoi il blackjack alla pari? Incassi subito ' + fmtEur(R.bet) + ' (1 a 1) invece di aspettare il pagamento 3 a 2.';
+      $('btnInsYes').textContent = 'Alla pari (' + fmtEur(R.bet) + ')'; $('btnInsNo').textContent = 'Aspetto il 3 a 2';
+      $('btnInsYes').disabled = false;
+    } else {
+      els.insText.textContent = 'Il banco mostra un Asso. Vuoi assicurarti contro il blackjack? Costa ' + fmtEur(amt) + ' (al massimo metà puntata) e paga 2 a 1 se il banco ha blackjack.' + (R.free < amt ? ' Non hai abbastanza saldo.' : '');
+      $('btnInsYes').textContent = 'Assicurati (' + fmtEur(amt) + ')'; $('btnInsNo').textContent = 'No, grazie';
+      $('btnInsYes').disabled = !canInsure(R);
+    }
+  }
+
+  // ---------- riquadro probabilità ----------
+  function pct(x) { return (Math.round(x * 1000) / 10).toFixed(1).replace('.', ',') + '%'; }
+  function barRow(label, x, cls) {
+    const w = Math.max(0, Math.min(100, x * 100)).toFixed(1);
+    return '<div class="prow"><span>' + label + '</span><span class="bar" aria-hidden="true"><i class="' + cls + '" style="width:' + w + '%"></i></span><b>' + pct(x) + '</b></div>';
+  }
+  function updateProbPanel() {
+    const deciding = uiPhase === 'play' && R && R.phase === 'player' && curHand(R) && !curHand(R).done;
+    if (!S.showProb || !deciding) { els.probPanel.hidden = true; return; }
+    const P = R.P, h = curHand(R), L = legalMoves(R);
+    const up = cardValue(R.dealer[0].rank);
+    const counts = unseenCounts(shoe, P.hole ? R.dealer[1] : null);
+    const pr = computeProbs(counts, up, h.cards, P.hole);
+    const t = pr.total + (pr.soft ? ' morbido' : '');
+    els.probSummary.textContent = 'Probabilità: banco sballa ' + pct(pr.dealerBust) + ', tu sballi ' + pct(pr.hitBust);
+    let html = '<div class="pblk"><div class="ptitle">Il banco mostra ' + upLabel(R.dealer[0]) + '</div>' + barRow('Il banco sballa', pr.dealerBust, 'k-neutral') + '</div>';
+    html += '<div class="pblk"><div class="ptitle">Se chiedi carta</div>' + barRow('Sballi', pr.hitBust, 'k-bad') + barRow('Resti a 21 o meno', pr.hitSafe, 'k-good') + '</div>';
+    if (L.stand) html += '<div class="pblk"><div class="ptitle">Se stai con ' + t + '</div>' + barRow('Vinci', pr.win, 'k-good') + barRow('Pareggi', pr.push, 'k-mid') + barRow('Perdi', pr.lose, 'k-bad') + '</div>';
+    html += '<p class="pnote">Stime sulle carte non ancora viste, per la puntata singola.' + (pr.dealerBJ > 0 ? ' Il blackjack del banco (' + pct(pr.dealerBJ) + ') è dentro "Perdi".' : '') + ' Non prevedono la prossima carta e non cambiano il vantaggio del banco.</p>';
+    els.probBody.innerHTML = html;
+    els.probPanel.hidden = false;
+    if (window.matchMedia && window.matchMedia('(min-width: 900px)').matches) els.probPanel.open = true;
+  }
+
+  // ---------- messaggi di scelta ----------
+  const MOVE_NAME = ACTION_NAME;
+  function showFeedback(correct, chosen, best, text) {
+    const head = correct ? 'Scelta giusta: ' + MOVE_NAME[chosen] + '.' : 'Scelta da evitare. La mossa giusta era: ' + MOVE_NAME[best] + '.';
+    els.feedback.hidden = false;
+    els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
+    els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + text + '</p>';
+    bringIntoView(els.feedback);
+  }
+  const reduceMq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function bringIntoView(el, block) {
+    if (!el || typeof el.scrollIntoView !== 'function') return;
+    const smooth = !(reduceMq && reduceMq.matches);
+    try { el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: block || 'nearest' }); } catch (e) { /* vecchi browser */ }
+  }
+
+  function recordDecision(P, cell, up, correct, obvious) {
+    const sc = S.score;
+    sc.all++; if (correct) sc.allCorrect++;
+    if (!obvious) {
+      sc.total++;
+      if (correct) { sc.correct++; sc.streak++; if (sc.streak > sc.best) sc.best = sc.streak; } else sc.streak = 0;
+    }
+    if (cell) {
+      const k = cellKey(cell.kind, cell.key, up);
+      const e = S.errors[P.id][k] || (S.errors[P.id][k] = [0, 0]);
+      e[0]++; if (!correct) e[1]++;
+    }
+    decisions.push(correct);
+    if (!correct) mistakesThisRound++;
+    save();
+  }
+
+  // ---------- flusso della mano ----------
+  function toBet() {
+    clearTimers();
+    R = null; uiPhase = 'bet'; shown = new Set(); decisions = []; mistakesThisRound = 0;
+    els.feedback.hidden = true; els.outcome.hidden = true;
+    bet = Math.min(S.lastBet, S.bankroll);
+    if (bet < MIN_BET) bet = 0;
+    say('Scegli la puntata e tocca Distribuisci.');
+    render();
+  }
+  function deal() {
+    if (uiPhase !== 'bet') return;
+    const P = curP();
+    if (bet < MIN_BET || bet > S.bankroll) return;
+    prepareShoe(P);
+    shown = new Set(); decisions = []; mistakesThisRound = 0;
+    R = newRound(P, bet, round2(S.bankroll - bet), drawCard);
+    S.lastBet = bet; save();
+    els.feedback.hidden = true; els.outcome.hidden = true;
+    if (R.phase === 'insurance') {
+      uiPhase = 'insurance';
+      say(offersEvenMoney(R) ? 'Hai blackjack, ma il banco mostra un Asso: scegli.' : 'Il banco mostra un Asso: vuoi assicurarti?');
+      render(); bringIntoView(els.insPanel);
+      return;
+    }
+    afterDeal();
+  }
+  function announceHand() {
+    const h = curHand(R), hv = handValue(h.cards);
+    const label = R.hands.length > 1 ? 'Mano ' + (R.active + 1) + ' di ' + R.hands.length : 'La tua mano';
+    say(label + ': hai ' + hv.total + (hv.soft ? ' morbido' : '') + (isPair(R.P, h.cards) ? ' (una coppia)' : '') + ' e il banco mostra ' + dealerCardName(R.dealer[0].rank) + '. Cosa fai?');
+  }
+  function afterDeal() {
+    const P = R.P, up = cardValue(R.dealer[0].rank);
+    let pre = '';
+    if (P.hole && (up === 10 || up === 11) && !R.peekBJ) pre = 'Il banco controlla la carta coperta: niente blackjack. ';
+    if (R.phase === 'done') {
+      uiPhase = 'wait';
+      if (R.evenMoney) say('Blackjack alla pari: incassi subito ' + fmtEur(R.bet) + '.');
+      else if (R.peekBJ) say('Il banco controlla la carta coperta: ha blackjack. La mano finisce subito, senza scelte da fare.');
+      else say(pre + 'Hai blackjack!');
+      render({ flip: true });
+      later(finishRound, DELAY * 1.2);
+      return;
+    }
+    if (R.phase === 'dealer') {
+      uiPhase = 'wait';
+      say('Hai blackjack! Il banco prende la seconda carta' + (up === 10 || up === 11 ? ' e potrebbe averlo anche lui.' : '.'));
+      render();
+      later(runDealer, DELAY);
+      return;
+    }
+    uiPhase = 'play';
+    announceHand();
+    if (pre) els.info.textContent = pre + els.info.textContent;
+    render();
+  }
+
+  function onInsurance(take) {
+    if (uiPhase !== 'insurance') return;
+    const nat = offersEvenMoney(R);
+    const useCount = S.showCount && !usesCsm(R.P);
+    const tc = currentTrueCount();
+    const adviceYes = useCount && insuranceAdvice(tc);
+    const correct = take === adviceYes;
+    recordDecision(R.P, null, 0, correct, false);
+    const head = correct
+      ? 'Scelta giusta: ' + (take ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.'
+      : 'Scelta da evitare. La mossa giusta era: ' + (adviceYes ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.';
+    els.feedback.hidden = false; els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
+    els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + insuranceExplain(R.P, shoe, tc, useCount, nat) + '</p>';
+    answerInsurance(R, take);
+    uiPhase = 'wait';
+    afterDealFromInsurance();
+  }
+  function afterDealFromInsurance() { uiPhase = 'play'; afterDeal(); }
+
+  function decide(action) {
+    if (uiPhase !== 'play' || !R || R.phase !== 'player') return;
+    const L = legalMoves(R);
+    if (!L[action]) return;
+    const hand = curHand(R), P = R.P, upRank = R.dealer[0].rank, up = cardValue(upRank);
+    const rec = recommend(R);
+    const correct = rec.action === action;
+    const obvious = isObvious(rec.cell.kind, rec.cell.key);
+    recordDecision(P, rec.cell, up, correct, obvious);
+    const prefix = R.hands.length > 1 ? 'Mano ' + (R.active + 1) + ' di ' + R.hands.length + '. ' : '';
+    const text = explainChoice(P, hand.cards, upRank, rec, L, action, L.double ? '' : whyNot(R, 'double'));
+    showFeedback(correct, action, rec.action, prefix + text);
+    const name = handName();
+    const activeBefore = R.active;
+    if (action === 'hit') actHit(R);
+    else if (action === 'stand') actStand(R);
+    else if (action === 'double') actDouble(R);
+    else if (action === 'split') actSplit(R);
+    else if (action === 'surrender') actSurrender(R);
+
+    // messaggio
+    let msg;
+    const last = hand.cards[hand.cards.length - 1], hv = handValue(hand.cards);
+    if (action === 'hit') msg = name + 'peschi ' + cardText(last) + (hv.total > 21 ? ' e arrivi a ' + hv.total + ': sballato.' : hv.total === 21 ? ' e hai 21: ti fermi qui.' : '. Ora hai ' + hv.total + (hv.soft ? ' morbido' : '') + ': cosa fai?');
+    else if (action === 'stand') msg = name + 'ti fermi a ' + hv.total + '.';
+    else if (action === 'double') msg = name + 'raddoppi (puntata ' + fmtEur(hand.bet) + '), peschi ' + cardText(last) + ' e arrivi a ' + hv.total + (hv.total > 21 ? ': sballato.' : '.');
+    else if (action === 'surrender') msg = 'Ti arrendi: perdi metà puntata (' + fmtEur(hand.bet / 2) + ').';
+    else msg = (hand.cards[0].rank === 'A' ? 'Dividi gli Assi: ognuno riceve una sola carta.' : 'Dividi: ora giochi ' + R.hands.length + ' mani, una alla volta da sinistra.');
+    say(msg);
+
+    if (R.phase === 'dealer') { uiPhase = 'wait'; render(); later(runDealer, DELAY * 0.8); return; }
+    if (R.phase === 'done') { uiPhase = 'wait'; render(); later(finishRound, DELAY * 0.8); return; }
+    // la partita continua: stessa mano o mano successiva
+    const sameHandContinues = R.active === activeBefore && !hand.done && action !== 'split';
+    if (sameHandContinues) { uiPhase = 'play'; render(); return; }
+    uiPhase = 'wait'; render();
+    later(function () { uiPhase = 'play'; announceHand(); els.info.textContent = msg + ' ' + els.info.textContent; render(); }, DELAY * 0.7);
+  }
+
+  function runDealer() {
+    uiPhase = 'wait'; render();
+    let firstDraw = true;
+    function step() {
+      const st = dealerStep(R);
+      if (st === null) { finishRound(); return; }
+      render({ flip: st === 'reveal' });
+      const hv = handValue(R.dealer);
+      if (st === 'reveal') say('Il banco scopre la carta coperta: ha ' + hv.total + '.');
+      else if (!R.P.hole && R.dealer.length === 2 && firstDraw) say('Il banco prende la seconda carta: ha ' + hv.total + (hv.total === 21 ? ' (blackjack).' : '.'));
+      else say('Il banco ha meno di 17 e pesca: ora ha ' + hv.total + '.');
+      firstDraw = false;
+      later(step, DELAY);
+    }
+    later(step, DELAY * 0.7);
+  }
+
+  function finishRound() {
+    if (!R) return;
+    if (R.phase !== 'done') finalize(R);
+    S.bankroll = Math.max(0, round2(S.bankroll + R.net));
+    const st = S.stats[R.P.id];
+    st.hands++; st.initial = round2(st.initial + R.bet); st.staked = round2(st.staked + R.staked); st.net = round2(st.net + R.net);
+    S.history.push(S.bankroll);
+    if (S.history.length > MAX_HISTORY) S.history = S.history.slice(-MAX_HISTORY);
+    runBase += roundCount(R);
+    save();
+    uiPhase = 'done';
+    render();
+    showOutcome();
+    try { els.next.focus({ preventScroll: true }); } catch (e) { /* ok */ }
+  }
+
+  function signedEur(x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + fmtEur(Math.abs(x)); }
+  function showOutcome() {
+    const P = R.P, results = R.results, d = handValue(R.dealer).total, dBJ = R.dealerBJ;
+    let title, detail = '';
+    const dealerTxt = dBJ ? 'blackjack' : (d > 21 ? d + ' (sballato)' : String(d));
+    if (R.evenMoney) { title = 'Blackjack alla pari'; detail = '<p>Hai incassato subito ' + fmtEur(R.bet) + '.</p>'; }
+    else if (results.length === 1) {
+      const h = R.hands[0], p = handValue(h.cards).total, r = results[0];
+      if (r === 'blackjack') { title = 'Blackjack!'; detail = 'Asso + 10 con le prime due carte: sei pagato 3 a 2.'; }
+      else if (r === 'surrender') { title = 'Ti sei arreso'; detail = 'Perdi metà puntata.'; }
+      else if (r === 'push') { title = 'Pareggio'; detail = isNatural(R, h) ? 'Blackjack per te e per il banco: nessuno vince.' : 'Tu e il banco avete ' + p + ': nessuno vince.'; }
+      else if (r === 'win') { title = 'Hai vinto'; detail = d > 21 ? 'Il banco ha sballato con ' + d + '. Vinci alla pari.' : 'Hai ' + p + ' contro ' + d + ' del banco. Vinci alla pari.'; }
+      else {
+        title = 'Hai perso';
+        if (p > 21) detail = 'Sei andato oltre 21 con ' + p + '.';
+        else if (dBJ) detail = h.doubled ? 'Il banco ha blackjack: perdi anche il raddoppio.' : 'Il banco ha blackjack.';
+        else detail = 'Il banco ha ' + d + ' contro il tuo ' + p + '.';
+      }
+      detail = '<p>' + detail + '</p>';
+    } else {
+      let w = 0, l = 0, pu = 0;
+      const items = R.hands.map(function (h, i) {
+        const p = handValue(h.cards).total, r = results[i];
+        if (r === 'win' || r === 'blackjack') w++; else if (r === 'lose') l++; else pu++;
+        const why = p > 21 ? 'sballata con ' + p : dBJ ? 'il banco ha blackjack' : d > 21 ? p + ', il banco sballa' : p + ' contro ' + d;
+        return '<li>Mano ' + (i + 1) + ': ' + RESULT_LABEL[r] + ' ' + signedEur(h.net) + ' (' + why + ')</li>';
+      });
+      title = R.net > 0 ? 'Bilancio positivo' : R.net < 0 ? 'Bilancio negativo' : 'Bilancio in pari';
+      detail = '<p>' + w + (w === 1 ? ' vinta' : ' vinte') + ', ' + l + (l === 1 ? ' persa' : ' perse') + ', ' + pu + ' in pareggio. Il banco ha ' + dealerTxt + '.</p><ul>' + items.join('') + '</ul>';
+    }
+    if (dBJ && P.bjLossAll && R.hands.some(function (h) { return h.doubled; }) || (dBJ && P.bjLossAll && R.hands.length > 1)) detail += '<p>A Venezia (nostra assunzione, vedi Regole) col blackjack del banco si perdono tutte le puntate, anche raddoppi e divisioni.</p>';
+    if (R.insurance > 0) detail += '<p>Assicurazione: ' + (dBJ ? 'vinta ' + signedEur(2 * R.insurance) : 'persa ' + signedEur(-R.insurance)) + '.</p>';
+    const overall = R.net > 0 ? 'win' : R.net < 0 ? 'lose' : 'push';
+    const q = qualityLine(decisions, overall);
+    els.outcome.hidden = false;
+    els.outcome.className = 'box';
+    els.outcome.innerHTML = '<p class="outcome-title">' + title + ' · ' + signedEur(R.net) + '</p>' + detail + (q ? '<p class="quality">' + q + '</p>' : '');
+    bringIntoView(els.outcome);
+  }
+  function qualityLine(dec, result) {
+    if (!dec.length) return '';
+    const allGood = dec.every(function (x) { return x; });
+    const many = dec.length > 1, won = result === 'win';
+    if (allGood) {
+      if (won) return (many ? 'Scelte giuste' : 'Scelta giusta') + ' e mano vinta: così si gioca.';
+      if (result === 'push') return (many ? 'Scelte giuste' : 'Scelta giusta') + '. Il pareggio dipende dalle carte.';
+      return (many ? 'Scelte giuste' : 'Scelta giusta') + ', ma a volte le carte vanno male: sul lungo periodo paga.';
+    }
+    if (won) return 'Hai vinto per fortuna: c\'era una scelta da evitare. Sul lungo periodo quella mossa fa perdere.';
+    if (result === 'push') return 'Pareggio, ma con una scelta da evitare: rivedi il consiglio qui sopra.';
+    return 'C\'era una scelta da evitare: con la mossa giusta avevi più possibilità.';
+  }
+
+  // ---------- eventi del tavolo ----------
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () { const v = Number(b.dataset.chip); if (uiPhase === 'bet' && bet + v <= S.bankroll) { bet += v; renderBetPanel(); } });
+  });
+  $('btnClear').addEventListener('click', function () { bet = 0; renderBetPanel(); });
+  $('btnRebet').addEventListener('click', function () { bet = Math.min(S.lastBet, S.bankroll); renderBetPanel(); });
+  $('btnDeal').addEventListener('click', deal);
+  $('btnInsYes').addEventListener('click', function () { onInsurance(true); });
+  $('btnInsNo').addEventListener('click', function () { onInsurance(false); });
+  $('btnHit').addEventListener('click', function () { decide('hit'); });
+  $('btnStand').addEventListener('click', function () { decide('stand'); });
+  $('btnDouble').addEventListener('click', function () { decide('double'); });
+  $('btnSplit').addEventListener('click', function () { decide('split'); });
+  $('btnSurrender').addEventListener('click', function () { decide('surrender'); });
+  els.next.addEventListener('click', toBet);
+  function refill() {
+    S.bankroll = round2(S.bankroll + START_BANK);
+    S.history.push(S.bankroll); save();
+    if (uiPhase === 'bet') toBetKeep(); else renderBank();
+    renderStats();
+  }
+  function toBetKeep() { if (!bet || bet < MIN_BET) bet = Math.min(S.lastBet, S.bankroll); render(); }
+  $('btnRefill').addEventListener('click', refill);
+  $('btnRefill2').addEventListener('click', refill);
+
+
+  // ---------- scheda Saldo ----------
+  function edgeFor(id) { return TABLES[id].edge; }
+  function renderStats() {
+    const a = S.stats.venezia, b = S.stats.online;
+    const hands = a.hands + b.hands, initial = a.initial + b.initial, staked = a.staked + b.staked, net = a.net + b.net;
+    const expectedEdge = initial > 0 ? (a.initial * edgeFor('venezia') + b.initial * edgeFor('online')) / initial : edgeFor(S.profile);
+    const pctNet = initial > 0 ? net / initial * 100 : 0;
+    const k = function (label, val) { return '<div class="kpi"><span class="muted">' + label + '</span><b>' + val + '</b></div>'; };
+    $('kpis').innerHTML =
+      k('Saldo finto', fmtEur(S.bankroll)) + k('Mani giocate', String(hands)) +
+      k('Puntate iniziali', fmtEur(initial)) + k('Messi in gioco in tutto', fmtEur(staked)) +
+      k('Risultato netto', signedEur(net)) + k('Il tuo risultato in % delle puntate iniziali', initial > 0 ? signed1(pctNet) + '%' : '–') +
+      k('Vantaggio del banco (gioco perfetto)', fmtNum(expectedEdge * 100, 2) + '%') + k('Scelte giuste (non ovvie)', S.score.total ? Math.round(S.score.correct / S.score.total * 100) + '%' : '–');
+    const e1 = edgeFor('venezia') * 1000, e2 = edgeFor('online') * 1000;
+    $('edgeBox').innerHTML =
+      '<p><strong>Anche giocando perfetto, sul lungo periodo il banco vince circa ' + fmtNum(e1, 1) + ' € ogni 1.000 € puntati con le regole di Venezia (' + fmtNum(e2, 1) + ' € con quelle online).</strong> Il "puntato" è la puntata iniziale di ogni mano.</p>' +
+      '<p>Il tuo risultato' + (initial > 0 ? ' finora è ' + signed1(pctNet) + '% delle puntate iniziali. Tu, giocando perfetto: in media −' + fmtNum(expectedEdge * 100, 2) + '%.' : ': gioca qualche mano.') +
+      ' Con poche centinaia di mani la fortuna conta molto più della strategia: il tuo risultato può essere lontanissimo dal teorico, in positivo o in negativo. Una buona strategia non fa vincere: fa perdere il meno possibile. La percentuale di scelte giuste conta solo le decisioni non ovvie (esclusi duro fino a 8, duro 17 o più, morbido 19 o più, e il 21).</p>';
+    renderChart();
+    $('optReminder').checked = S.reminder;
+  }
+  function renderChart() {
+    const h = S.history, svg = $('chart');
+    if (h.length < 2) { svg.innerHTML = ''; $('chartNote').textContent = 'Il grafico compare dopo la prima mano.'; return; }
+    const W = 320, H = 150, pad = 8;
+    let lo = Math.min.apply(null, h.concat([START_BANK])), hi = Math.max.apply(null, h.concat([START_BANK]));
+    if (hi - lo < 1) { hi += 1; lo -= 1; }
+    const X = function (i) { return pad + (i / (h.length - 1)) * (W - 2 * pad); };
+    const Y = function (v) { return H - pad - ((v - lo) / (hi - lo)) * (H - 2 * pad); };
+    let pts = '';
+    const step = Math.max(1, Math.floor(h.length / 300));
+    for (let i = 0; i < h.length; i += step) pts += X(i).toFixed(1) + ',' + Y(h[i]).toFixed(1) + ' ';
+    pts += X(h.length - 1).toFixed(1) + ',' + Y(h[h.length - 1]).toFixed(1);
+    svg.innerHTML = '<line class="base" x1="' + pad + '" x2="' + (W - pad) + '" y1="' + Y(START_BANK).toFixed(1) + '" y2="' + Y(START_BANK).toFixed(1) + '"></line><polyline class="line" points="' + pts + '"></polyline>';
+    $('chartNote').textContent = 'Linea tratteggiata: 1.000 € di partenza. Massimo ' + fmtEur(hi) + ', minimo ' + fmtEur(lo) + ', ora ' + fmtEur(h[h.length - 1]) + ' (dopo ' + (h.length - 1) + ' mani).';
+  }
+  let resetArm = false;
+  $('btnResetAll').addEventListener('click', function () {
+    if (!resetArm) { resetArm = true; $('resetHint').textContent = 'Cancella saldo, statistiche, errori e punteggi di questo telefono. Tocca di nuovo "Azzera tutto" per confermare.'; return; }
+    resetArm = false; $('resetHint').textContent = 'Tutto azzerato.';
+    const keep = { profile: S.profile, csm: S.csm, decks: S.decks, showProb: S.showProb, showCount: S.showCount, reminder: S.reminder };
+    S = defaults(); Object.keys(keep).forEach(function (kk) { S[kk] = keep[kk]; });
+    save(); runBase = 0; if (uiPhase === 'bet' || uiPhase === 'done') toBet(); renderStats();
+  });
+
+  // ---------- promemoria a tempo ----------
+  let sessionSec = 0, nextRemind = 1800, lastActive = Date.now();
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { lastActive = Date.now(); }, { passive: true }); });
+  setInterval(function () {
+    if (document.visibilityState !== 'visible' || Date.now() - lastActive > 5 * 60 * 1000) return;
+    sessionSec += 15;
+    if (S.reminder && sessionSec >= nextRemind) {
+      nextRemind += 1800;
+      const mins = Math.round(sessionSec / 60);
+      const st = S.stats.venezia, st2 = S.stats.online;
+      $('reminderText').textContent = 'Stai giocando da circa ' + mins + ' minuti. Saldo finto: ' + fmtEur(S.bankroll) + ' (risultato ' + signedEur(S.bankroll - START_BANK) + ' rispetto ai 1.000 € di partenza). Se vuoi, fai una pausa.';
+      $('reminder').hidden = false;
+    }
+  }, 15000);
+  $('reminderClose').addEventListener('click', function () { $('reminder').hidden = true; });
+
+  // ---------- scheda Esame ----------
+  const X = { filter: 'all', n: 0, total: 20, right: 0, q: null, answered: false, byKind: null, wrong: [] };
+  const KIND_NAME = { hard: 'mani dure', soft: 'mani morbide', pair: 'coppie' };
+  function cellTitle(kind, key, up) {
+    const upn = up === 11 ? 'Asso' : String(up);
+    const h = kind === 'hard' ? 'Duro ' + key : kind === 'soft' ? 'Morbido ' + key + ' (A+' + (key - 11) + ')' : 'Coppia ' + (key === 11 ? 'A-A' : key + '-' + key);
+    return h + ' contro ' + upn;
+  }
+  function examSetFilter(f) {
+    X.filter = f;
+    document.querySelectorAll('#examFilter button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === f ? 'true' : 'false'); });
+  }
+  document.querySelectorAll('#examFilter button').forEach(function (b) { b.addEventListener('click', function () { examSetFilter(b.dataset.f); }); });
+  function examStart() {
+    X.n = 0; X.right = 0; X.byKind = { hard: [0, 0], soft: [0, 0], pair: [0, 0] }; X.wrong = [];
+    $('examStart').hidden = true; $('examEnd').hidden = true; $('examRun').hidden = false;
+    examNext();
+  }
+  function showCards(container, cards, big) {
+    container.innerHTML = '';
+    const tmp = shown; shown = new Set();
+    cards.forEach(function (c) { container.appendChild(cardEl(c, false, false, big)); });
+    shown = tmp;
+  }
+  function examNext() {
+    X.n++;
+    if (X.n > X.total) { examEnd(); return; }
+    const P = curP();
+    const cell = pickCell(P, X.filter, S.errors[P.id]);
+    const code = codeOf(P, cell.kind, cell.key, cell.up);
+    const extra = cell.kind !== 'pair' && /^[RA]/.test(code) && Math.random() < 0.3;
+    const cards = makeCards(P, cell, Math.random, extra);
+    const upCard = { rank: pickRank(cell.up, Math.random), suit: randSuit(Math.random) };
+    const L = examLegal(P, cards);
+    const rec = bestMove(P, cards, cell.up, { canDouble: L.double, canSplit: L.split, canSurrender: L.surrender });
+    X.q = { P: P, cards: cards, upCard: upCard, L: L, rec: rec, up: cell.up };
+    X.answered = false;
+    $('examCount').textContent = 'Domanda ' + X.n + ' di ' + X.total;
+    $('examScore').textContent = 'giuste ' + X.right;
+    $('examBar').style.width = ((X.n - 1) / X.total * 100) + '%';
+    showCards($('qDealer'), [upCard], false);
+    showCards($('qHand'), cards, false);
+    const hv = handValue(cards);
+    $('qTotal').innerHTML = hv.total + (hv.soft ? ' morbido' : '') + (isPair(P, cards) ? ' <small>coppia</small>' : '');
+    const box = $('qAnswers'); box.innerHTML = '';
+    const opts = [['hit', 'hit'], ['stand', 'stand'], ['double', 'double'], ['split', 'split'], ['surrender', 'sur']];
+    opts.forEach(function (o) {
+      if (!L[o[0]]) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ' + o[1]; b.textContent = ACTION_NAME[o[0]]; b.dataset.a = o[0];
+      b.addEventListener('click', function () { examAnswer(o[0]); });
+      box.appendChild(b);
+    });
+    let hint = P.name + '. ';
+    if (P.mustHitLow && hv.total <= 11) hint += 'Con 11 o meno non si può stare.';
+    else if (cards.length > 2) hint += 'Hai più di due carte: non si raddoppia e non ci si arrende.';
+    $('qHint').textContent = hint;
+    $('qFeedback').hidden = true; $('examNext').hidden = true;
+  }
+  function examAnswer(a) {
+    if (X.answered) return;
+    X.answered = true;
+    const q = X.q, P = q.P, rec = q.rec, cell = rec.cell;
+    const correct = a === rec.action;
+    if (correct) X.right++;
+    const bucket = X.byKind[cell.kind]; bucket[0]++; if (!correct) bucket[1]++;
+    if (!correct) X.wrong.push({ kind: cell.kind, key: cell.key, up: q.up, best: rec.action, chosen: a });
+    const k = cellKey(cell.kind, cell.key, q.up);
+    const e = S.errors[P.id][k] || (S.errors[P.id][k] = [0, 0]);
+    e[0]++; if (!correct) e[1]++;
+    save();
+    document.querySelectorAll('#qAnswers button').forEach(function (b) { b.disabled = true; if (b.dataset.a === rec.action) b.style.outline = '3px solid #2f9e57'; });
+    const text = explainChoice(P, q.cards, q.upCard.rank, rec, q.L, a, '');
+    const fb = $('qFeedback');
+    fb.hidden = false; fb.className = 'box ' + (correct ? 'good' : 'bad');
+    fb.innerHTML = '<p class="verdict">' + (correct ? 'Giusto: ' + ACTION_NAME[a] + '.' : 'Sbagliato. La mossa giusta era: ' + ACTION_NAME[rec.action] + '.') + '</p><p>' + text + '</p>';
+    $('examScore').textContent = 'giuste ' + X.right;
+    $('examNext').hidden = false;
+    $('examNext').textContent = X.n >= X.total ? 'Vedi il risultato' : 'Avanti';
+    bringIntoView($('examNext'));
+    try { $('examNext').focus({ preventScroll: true }); } catch (err) { /* ok */ }
+  }
+  function examEnd() {
+    $('examRun').hidden = true; $('examEnd').hidden = false;
+    S.exam.series++; if (X.right > S.exam.bestRight) S.exam.bestRight = X.right; save();
+    let html = '<p class="outcome-title">' + X.right + ' giuste su ' + X.total + '</p>';
+    html += '<p>' + (X.right === X.total ? 'Serie perfetta.' : X.right >= 18 ? 'Molto bene: pochissimi errori.' : X.right >= 14 ? 'Buono, ma ripassa le caselle sbagliate.' : 'Serve ancora allenamento: rivedi la Tabella e rifai la serie.') + ' Il tuo record è ' + S.exam.bestRight + ' su ' + X.total + '.</p>';
+    html += '<h3>Errori per tipo di mano</h3><ul>';
+    ['hard', 'soft', 'pair'].forEach(function (kd) {
+      const b = X.byKind[kd];
+      if (b[0]) html += '<li>' + KIND_NAME[kd] + ': ' + (b[0] - b[1]) + ' giuste su ' + b[0] + '</li>';
+    });
+    html += '</ul>';
+    if (X.wrong.length) {
+      html += '<h3>Da rivedere</h3><ul>' + X.wrong.map(function (w) { return '<li>' + cellTitle(w.kind, w.key, w.up) + ': era ' + ACTION_NAME[w.best] + ' (tu: ' + ACTION_NAME[w.chosen] + ')</li>'; }).join('') + '</ul>';
+    }
+    $('examSummary').className = 'box ' + (X.right >= 18 ? 'good' : 'note');
+    $('examSummary').innerHTML = html;
+  }
+  $('examGo').addEventListener('click', examStart);
+  $('examNext').addEventListener('click', examNext);
+  $('examAgain').addEventListener('click', function () { $('examEnd').hidden = true; $('examStart').hidden = false; refreshExamIntro(); });
+  function refreshExamIntro() {
+    $('examProfile').textContent = 'Regole in uso: ' + curP().name + (S.exam.series ? ' · serie fatte: ' + S.exam.series + ', record ' + S.exam.bestRight + ' su 20' : '') + '.';
+  }
+
+  // ---------- scheda Tabella ----------
+  const HARD_ROWS = [['5-8', 8], ['9', 9], ['10', 10], ['11', 11], ['12', 12], ['13', 13], ['14', 14], ['15', 15], ['16', 16], ['17+', 17]];
+  const SOFT_ROWS = [['A+2', 13], ['A+3', 14], ['A+4', 15], ['A+5', 16], ['A+6', 17], ['A+7', 18], ['A+8', 19], ['A+9', 20]];
+  const PAIR_ROWS = [['2-2', 2], ['3-3', 3], ['4-4', 4], ['5-5', 5], ['6-6', 6], ['7-7', 7], ['8-8', 8], ['9-9', 9], ['10-10', 10], ['A-A', 11]];
+  let selCell = null;
+  function renderStrat() {
+    const P = curP(), T = TABLES[P.id].cells, errs = S.errors[P.id];
+    $('tabProfile').textContent = 'Regole: ' + P.name + '. Vantaggio del banco giocando perfetto: ' + fmtNum(TABLES[P.id].edge * 100, 2) + '%. Cambia profilo in alto.';
+    const head = '<tr><th scope="col"></th>' + UP_VALUES.map(function (u) { return '<th scope="col" class="upstripe">' + (u === 11 ? 'A' : u) + '</th>'; }).join('') + '</tr>';
+    function table(title, kind, rows) {
+      let h = '<table class="strat"><caption>' + title + ' <span class="muted small">(carta del banco in alto)</span></caption><thead>' + head + '</thead><tbody>';
+      rows.forEach(function (r) {
+        h += '<tr><th scope="row" class="rowh">' + r[0] + '</th>';
+        UP_VALUES.forEach(function (u) {
+          const code = T[kind][r[1]][u - 2], f = code.charAt(0), alt = code.length > 1 ? code.charAt(2) : '';
+          const e = errs[cellKey(kind, r[1], u)], wrong = e ? e[1] : 0;
+          const label = cellTitle(kind, r[1], u) + ': ' + ACTION_NAME[ACTION_OF[f]] + (alt ? ', altrimenti ' + ACTION_NAME[ACTION_OF[alt]] : '') + (wrong ? '. Errori: ' + wrong : '');
+          h += '<td><button type="button" class="cell c-' + f + (wrong >= 2 ? ' hot' : '') + (selCell === kind + ':' + r[1] + ':' + u ? ' sel' : '') + '" data-kind="' + kind + '" data-key="' + r[1] + '" data-up="' + u + '" aria-label="' + label + '">' + f +
+            (alt ? '<span class="alt" aria-hidden="true">' + alt + '</span>' : '') + (wrong ? '<span class="err" aria-hidden="true">' + wrong + '</span>' : '') + '</button></td>';
+        });
+        h += '</tr>';
+      });
+      return h + '</tbody></table>';
+    }
+    $('stratTables').innerHTML = table('Mani dure', 'hard', HARD_ROWS) + table('Mani morbide (con un Asso)', 'soft', SOFT_ROWS) + table('Coppie', 'pair', PAIR_ROWS);
+    // differenze
+    const e1 = fmtNum(TABLES.venezia.edge * 100, 2), e2 = fmtNum(TABLES.online.edge * 100, 2);
+    $('diffList').innerHTML =
+      '<li><strong>Carta coperta.</strong> In Europa (Venezia) il banco prende la seconda carta solo dopo che hai giocato. In America il banco ha già due carte e, con un 10 o un Asso, controlla subito se ha blackjack.</li>' +
+      '<li><strong>Blackjack del banco.</strong> In Europa, se esce dopo, perdi tutte le puntate, anche raddoppi e divisioni (nostra assunzione, il regolamento non lo dice). In America la mano finisce subito e perdi solo la puntata iniziale.</li>' +
+      '<li><strong>Raddoppio.</strong> A Venezia solo con totale 11 o meno (Asso = 1; dopo una divisione solo 9, 10, 11). Online con qualsiasi prima coppia di carte.</li>' +
+      '<li><strong>Resa.</strong> A Venezia non esiste. Online c\'è la resa tardiva: come prima mossa perdi metà puntata (16 contro 9, 10, Asso; 15 contro 10).</li>' +
+      '<li><strong>Divisione.</strong> A Venezia solo carte dello stesso rango (Re + Donna no). Online basta lo stesso valore (Re + Donna sì).</li>' +
+      '<li><strong>Effetti sulla tabella.</strong> A Venezia contro 10 e Asso: 11 non si raddoppia e 8-8 non si divide; Asso-Asso contro Asso non si divide. Online si raddoppia 11 contro 10 e si divide sempre 8-8 e Asso-Asso. Vantaggio del banco giocando perfetto: ' + e1 + '% a Venezia contro ' + e2 + '% online.</li>';
+    $('cellDetail').hidden = true; selCell = null;
+    renderWorst();
+  }
+  function renderWorst() {
+    const P = curP(), errs = S.errors[P.id];
+    const list = Object.keys(errs).map(function (k) { return { k: k, n: errs[k][0], w: errs[k][1] }; }).filter(function (x) { return x.w > 0; }).sort(function (a, b) { return b.w - a.w || b.n - a.n; }).slice(0, 5);
+    const box = $('worst');
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<p><strong>Dove sbagli di più</strong></p><ul>' + list.map(function (x) {
+      const m = /^([hsp])(\d+)-(\d+)$/.exec(x.k);
+      const kind = m[1] === 'h' ? 'hard' : m[1] === 's' ? 'soft' : 'pair';
+      return '<li>' + cellTitle(kind, Number(m[2]), Number(m[3])) + ': ' + x.w + (x.w === 1 ? ' errore' : ' errori') + ' su ' + x.n + '</li>';
+    }).join('') + '</ul>';
+  }
+  $('stratTables').addEventListener('click', function (ev) {
+    const b = ev.target.closest ? ev.target.closest('button.cell') : null;
+    if (!b) return;
+    const P = curP(), kind = b.dataset.kind, key = Number(b.dataset.key), up = Number(b.dataset.up);
+    const cell = { kind: kind, key: key, up: up };
+    const cards = makeCards(P, cell, function () { return 0; }, false);
+    const upRank = pickRank(up, function () { return 0; });
+    const L = examLegal(P, cards);
+    const rec = bestMove(P, cards, up, { canDouble: L.double, canSplit: L.split, canSurrender: L.surrender });
+    const code = rec.code, alt = code.length > 1 ? code.charAt(2) : '';
+    let html = '<p class="verdict">' + cellTitle(kind, key, up) + ': ' + ACTION_NAME[ACTION_OF[code.charAt(0)]] + '</p>';
+    if (alt) html += '<p><strong>Se non puoi ' + (code.charAt(0) === 'R' ? 'raddoppiare' : 'arrenderti') + ':</strong> ' + ACTION_NAME[ACTION_OF[alt]] + '.</p>';
+    html += '<p>' + explainMove(P, cards, upRank, rec, L, '') + '</p>';
+    const e = S.errors[P.id][cellKey(kind, key, up)];
+    html += '<p class="muted">' + (e ? 'Qui hai risposto ' + e[0] + (e[0] === 1 ? ' volta' : ' volte') + ' e hai sbagliato ' + e[1] + '.' : 'Non hai ancora incontrato questa casella.') + '</p>';
+    const box = $('cellDetail'); box.hidden = false; box.className = 'box'; box.innerHTML = html;
+    selCell = kind + ':' + key + ':' + up;
+    document.querySelectorAll('#stratTables .cell.sel').forEach(function (x) { x.classList.remove('sel'); });
+    b.classList.add('sel');
+    bringIntoView(box);
+  });
+
+  // ---------- scheda Conteggio ----------
+  function buildKeypad(keysId, showId, onOk) {
+    const box = $(keysId), show = $(showId);
+    let val = '';
+    function paint() { show.textContent = val === '' ? ' ' : val.replace('-', '−'); }
+    ['7', '8', '9', '4', '5', '6', '1', '2', '3', '±', '0', '⌫'].forEach(function (k) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+      b.setAttribute('aria-label', k === '±' ? 'cambia segno' : k === '⌫' ? 'cancella' : k);
+      b.addEventListener('click', function () {
+        if (k === '±') val = val.charAt(0) === '-' ? val.slice(1) : '-' + val;
+        else if (k === '⌫') val = val.slice(0, -1);
+        else if (val.replace('-', '').length < 3) val += k;
+        paint();
+      });
+      box.appendChild(b);
+    });
+    const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Controlla'; ok.style.gridColumn = '1 / -1'; ok.style.background = 'var(--btn-hit)'; ok.style.color = 'var(--btn-hit-ink)';
+    ok.addEventListener('click', function () { if (val === '' || val === '-') return; onOk(parseInt(val, 10)); });
+    box.appendChild(ok);
+    return { reset: function () { val = ''; paint(); } };
+  }
+  const flash = { timer: null, cards: [], count: 0 };
+  const padA = buildKeypad('cAkeys', 'cAkey', function (n) {
+    const ok = n === flash.count;
+    $('cAask').hidden = true;
+    const res = $('cAres'); res.hidden = false; res.className = 'box ' + (ok ? 'good' : 'bad');
+    const list = '<div class="cards-list">' + flash.cards.map(function (c) { const v = hiLo(c.rank); return '<span class="' + (c.suit === '♥' || c.suit === '♦' ? 'red' : '') + '">' + c.rank + c.suit + ' ' + (v > 0 ? '+1' : v < 0 ? '−1' : '0') + '</span>'; }).join('') + '</div>';
+    res.innerHTML = '<p class="verdict">' + (ok ? 'Giusto!' : 'Il conteggio era ' + signed(flash.count) + ', tu hai scritto ' + signed(n) + '.') + '</p><p>Le carte, con il loro valore:</p>' + list;
+    $('cAgo').disabled = false; $('cAgo').textContent = 'Un altro giro';
+  });
+  $('cAspeed').addEventListener('input', function () { $('cAspeedTxt').textContent = fmtNum(Number($('cAspeed').value) / 10, 1) + ' secondi a carta'; });
+  $('cAgo').addEventListener('click', function () {
+    clearInterval(flash.timer);
+    const n = Number($('cAn').value), per = Number($('cAper').value), ms = Number($('cAspeed').value) * 100 * per;
+    const deck = shuffle(buildDeck(1)).slice(0, n);
+    flash.cards = deck; flash.count = deck.reduce(function (s, c) { return s + hiLo(c.rank); }, 0);
+    $('cAres').hidden = true; $('cAask').hidden = true; $('cAgo').disabled = true; $('cAgo').textContent = 'In corso…';
+    padA.reset();
+    let i = 0;
+    const fl = $('cAflash');
+    function tick() {
+      fl.innerHTML = '';
+      if (i >= deck.length) { clearInterval(flash.timer); $('cAask').hidden = false; return; }
+      const tmp = shown; shown = new Set();
+      for (let k = 0; k < per && i < deck.length; k++, i++) fl.appendChild(cardEl(deck[i], false, false, true));
+      shown = tmp;
+    }
+    tick();
+    flash.timer = setInterval(tick, ms);
+    // dopo l'ultima carta, un ultimo passo vuoto apre la domanda
+  });
+  const cB = { exact: 0 };
+  const padB = buildKeypad('cBkeys', 'cBkey', function (n) {
+    const ok = Math.abs(n - cB.exact) <= 0.5;
+    const res = $('cBres'); res.hidden = false; res.className = 'box ' + (ok ? 'good' : 'bad');
+    res.innerHTML = '<p class="verdict">' + (ok ? 'Giusto!' : 'Non proprio.') + '</p><p>' + cB.text + ' = ' + signed1(cB.exact) + ' (arrotondato: ' + signed(Math.round(cB.exact)) + '). Va bene un\'approssimazione entro mezzo punto.</p>';
+  });
+  function newConv() {
+    const run = Math.floor(Math.random() * 31) - 12;
+    const decks = (2 + Math.floor(Math.random() * 11)) / 2;
+    cB.exact = run / decks;
+    cB.text = signed(run) + ' ÷ ' + fmtNum(decks, 1) + ' mazzi';
+    $('cBq').textContent = 'Conteggio corrente ' + signed(run) + ', mazzi rimasti ' + fmtNum(decks, 1) + '. Quanto è il conteggio reale?';
+    $('cBq').className = '';
+    $('cBres').hidden = true; padB.reset();
+  }
+  $('cBnew').addEventListener('click', newConv);
+
+  // ---------- scheda Regole ----------
+  function renderRules() {
+    const P = curP(), v = P.id === 'venezia';
+    const e = fmtNum(TABLES[P.id].edge * 100, 2);
+    let h = '<p class="muted">Profilo scelto: <strong>' + P.name + '</strong>. Cambialo in alto.</p>';
+    if (v) {
+      h += '<ul class="rules">' +
+        '<li><strong>Mazzi:</strong> 6 mazzi da 52 carte. Ai tavoli normali la mescolatrice continua rimette le carte nel mazzo a ogni mano (interruttore nelle opzioni). Col sabot (tavoli riservati) si rimescola dopo il taglio, a circa un mazzo e mezzo dalla fine.</li>' +
+        '<li><strong>Senza carta coperta:</strong> il banco riceve una sola carta all\'inizio; la seconda arriva solo dopo che tutti hanno giocato. Nessun controllo anticipato del blackjack.</li>' +
+        '<li><strong>Banco:</strong> chiede carta fino a 16 e sta con qualsiasi 17, anche morbido.</li>' +
+        '<li><strong>Obbligo:</strong> con totale 11 o meno devi chiedere carta (o raddoppiare). Con 21 non si chiede carta.</li>' +
+        '<li><strong>Blackjack:</strong> Asso + 10 o figura con le prime due carte, paga 3 a 2 e batte il 21. Gli altri premi sono alla pari. Pareggio: puntata restituita.</li>' +
+        '<li><strong>Raddoppio:</strong> solo sulle prime due carte, se il totale contando l\'Asso come 1 è al massimo 11 (quindi tutte le mani morbide da Asso+2 ad Asso+9: esempio ufficiale Asso+8). Dopo una divisione: solo con 9, 10 o 11. Una sola carta in più.</li>' +
+        '<li><strong>Divisione:</strong> solo due carte dello stesso rango (Re + Re sì; Re + Donna e 10 + Re no). Fino a 4 mani (tre divisioni). Assi divisi: una carta ciascuno e niente nuova divisione; Asso + 10 dopo la divisione vale 21 normale, pagato alla pari.</li>' +
+        '<li><strong>Assicurazione:</strong> quando il banco mostra un Asso, massimo metà puntata, paga 2 a 1. Con le regole senza carta coperta si risolve dopo che il banco prende la seconda carta. Se hai blackjack puoi chiedere il pagamento alla pari subito. Sono quasi sempre sconsigliati: con 6 mazzi le carte da 10 sono circa 30,9% e servirebbe più di 1 su 3.</li>' +
+        '<li><strong>Resa:</strong> a Venezia non c\'è (il bottone non compare).</li>' +
+        '<li><strong>Al tavolo:</strong> chi gioca da solo deve puntare su almeno due caselle (qui giochi una casella per semplicità).</li>' +
+        '</ul>' +
+        '<h3>Fonte e assunzioni</h3>' +
+        '<p>Regolamento ufficiale del Casinò di Venezia, pubblicato dal Comune di Venezia (manuale tecnico del Black Jack).</p>' +
+        '<ul class="rules"><li><strong>Assunzione nostra:</strong> il regolamento non dice cosa succede a raddoppi e divisioni se il banco fa blackjack. Abbiamo scelto il caso peggiore, comune in Europa: <strong>perdi tutte le puntate</strong>. Se al tavolo fosse diverso, cambierebbero solo poche caselle (11 contro 10 e Asso, 8-8 e A-A contro 10 e Asso).</li>' +
+        '<li>Le altre scelte di Venezia (regolamento e tavoli riservati) possono cambiare: controlla sempre il regolamento esposto al tavolo.</li></ul>';
+    } else {
+      h += '<ul class="rules">' +
+        '<li><strong>Mazzi:</strong> 6 o 8 mazzi (scegli nelle opzioni), rimescolati quando resta meno di un quarto delle carte.</li>' +
+        '<li><strong>Carta coperta:</strong> il banco ha subito due carte. Con un 10 o un Asso controlla il blackjack: se ce l\'ha la mano finisce e perdi solo la puntata iniziale (il tuo blackjack pareggia).</li>' +
+        '<li><strong>Banco:</strong> sta con qualsiasi 17, anche morbido.</li>' +
+        '<li><strong>Blackjack:</strong> paga 3 a 2.</li>' +
+        '<li><strong>Raddoppio:</strong> su qualsiasi prima coppia di carte, anche dopo una divisione. Una sola carta in più.</li>' +
+        '<li><strong>Divisione:</strong> carte dello stesso valore (anche Re + Donna), fino a 4 mani. Assi divisi: una carta ciascuno; 21 dopo la divisione paga alla pari.</li>' +
+        '<li><strong>Resa tardiva:</strong> solo come prima mossa, dopo il controllo del blackjack: perdi metà puntata.</li>' +
+        '<li><strong>Assicurazione</strong> con Asso del banco (2 a 1, massimo metà puntata) e blackjack alla pari: sempre sconsigliati, salvo conteggio alto.</li>' +
+        '</ul>' +
+        '<h3>Fonte e assunzioni</h3>' +
+        '<p>Sono le regole "americane" più diffuse nei casinò online e all\'estero: non quelle di un casinò preciso. Controlla sempre le regole del tavolo prima di giocare: piccole differenze cambiano la strategia.</p>';
+    }
+    h += '<h3>Vantaggio del banco</h3><p>Giocando sempre la mossa giusta, il banco ha in media un vantaggio di circa <strong>' + e + '%</strong> sulle puntate iniziali: ' + fmtNum(TABLES[P.id].edge * 1000, 1) + ' € ogni 1.000 € puntati. Calcolato dal nostro motore sul valore atteso di ogni mano (6 mazzi, strategia per totale).</p>';
+    h += '<h3>Soldi finti, scelte vere</h3><p>Qui si gioca con 1.000 € finti: serve a imparare le mosse. Nei casinò veri vale il Gioca sicuro (scheda Saldo): Telefono Verde Nazionale per le problematiche legate al gioco d\'azzardo, 800 558 822.</p>';
+    $('rulesBody').innerHTML = h;
+  }
+
+  // ---------- schede e opzioni ----------
+  function showTab(name) {
+    TAB_NAMES.forEach(function (n) { $('tab-' + n).hidden = n !== name; });
+    document.querySelectorAll('#tabs button').forEach(function (b) { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (name === 'saldo') renderStats();
+    else if (name === 'tabella') renderStrat();
+    else if (name === 'regole') renderRules();
+    else if (name === 'esame') refreshExamIntro();
+    else if (name === 'conta' && !cB.text) newConv();
+    try { window.scrollTo(0, 0); } catch (e) { /* ok */ }
+  }
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+
+  function applySettingsUI() {
+    const P = curP();
+    $('profilo').value = S.profile; $('optCsm').checked = S.csm; $('optProb').checked = S.showProb; $('optCount').checked = S.showCount;
+    $('optDecks').value = String(S.decks); $('optReminder').checked = S.reminder;
+    $('optCsmRow').hidden = P.id !== 'venezia'; $('optDecksRow').hidden = P.id !== 'online';
+    $('optCsmNote').textContent = S.csm
+      ? 'Ogni mano riparte da 6 mazzi completi: contare le carte non serve. È come ai tavoli normali del casinò.'
+      : 'Sabot (tavoli riservati): 6 mazzi in scarpa, si rimescola a fine mano quando restano circa un mazzo e mezzo (taglio).';
+  }
+  $('profilo').addEventListener('change', function () {
+    S.profile = $('profilo').value === 'online' ? 'online' : 'venezia'; save(); applySettingsUI();
+    if (uiPhase === 'bet') render();
+    else els.info.textContent = 'Le nuove regole valgono dalla prossima mano.';
+    if (!$('tab-tabella').hidden) renderStrat();
+    if (!$('tab-regole').hidden) renderRules();
+    if (!$('tab-esame').hidden) refreshExamIntro();
+  });
+  $('optCsm').addEventListener('change', function () { S.csm = $('optCsm').checked; save(); applySettingsUI(); renderCount(); renderDeckInfo(); });
+  $('optDecks').addEventListener('change', function () { S.decks = Number($('optDecks').value) === 8 ? 8 : 6; save(); renderDeckInfo(); });
+  $('optProb').addEventListener('change', function () { S.showProb = $('optProb').checked; save(); updateProbPanel(); });
+  $('optCount').addEventListener('change', function () { S.showCount = $('optCount').checked; save(); renderCount(); });
+  $('optReminder').addEventListener('change', function () { S.reminder = $('optReminder').checked; save(); });
+
+  // ---------- avvio ----------
+  load();
+  applySettingsUI();
+  bet = Math.min(S.lastBet, S.bankroll); if (bet < MIN_BET) bet = 0;
+  say('Scegli la puntata e tocca Distribuisci.');
+  render();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* senza uso offline si funziona lo stesso */ }); });
+  }
+  // Esposto solo per i controlli automatici.
+  window.__bj = { state: function () { return S; }, round: function () { return R; }, phase: function () { return uiPhase; }, shoe: function () { return shoe; }, setShoe: function (s) { shoe = s; shoeKey = curP().id + ':' + numDecks(curP()) + ':' + (usesCsm(curP()) ? 'csm' : 'shoe'); } };
+})();
+</script>
+</body>
+</html>

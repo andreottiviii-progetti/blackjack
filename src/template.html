@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#285e43">
+<meta name="description" content="Allenamento di blackjack con soldi finti: strategia, esame, tabella e conteggio delle carte.">
+<title>Allenamento Blackjack</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/*@CSS*/
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>Allenamento Blackjack</h1>
+    <div class="bank" aria-live="off"><span id="bankTop">1.000 €</span><small>saldo finto</small></div>
+    <div class="ctl">
+      <label for="profilo">Regole:</label>
+      <select id="profilo">
+        <option value="venezia">Venezia / Italia</option>
+        <option value="online">Online / estero</option>
+      </select>
+    </div>
+  </header>
+  <div class="reminder" id="reminder" role="status" hidden>
+    <p id="reminderText"></p>
+    <button class="btn small" id="reminderClose" type="button">Ok</button>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Sezioni">
+    <button type="button" data-tab="gioca" aria-current="page">Gioca</button>
+    <button type="button" data-tab="saldo">Saldo</button>
+    <button type="button" data-tab="esame">Esame</button>
+    <button type="button" data-tab="tabella">Tabella</button>
+    <button type="button" data-tab="conta" aria-label="Conteggio delle carte">Conta</button>
+    <button type="button" data-tab="regole">Regole</button>
+  </nav>
+
+  <main>
+  <!-- ============ GIOCA ============ -->
+  <section class="tab" id="tab-gioca" aria-label="Gioca">
+    <details class="opts" id="opts">
+      <summary>Opzioni del tavolo</summary>
+      <div class="opts-body">
+        <div id="optCsmRow">
+          <label class="row"><input type="checkbox" id="optCsm"> Mescolatrice continua (come ai tavoli normali)</label>
+          <p class="muted small" id="optCsmNote"></p>
+        </div>
+        <div id="optDecksRow" class="ctl" style="display:flex">
+          <label for="optDecks">Mazzi:</label>
+          <select id="optDecks"><option value="6">6 mazzi</option><option value="8">8 mazzi</option></select>
+        </div>
+        <label class="row"><input type="checkbox" id="optProb" checked> Mostra le probabilità</label>
+        <label class="row" id="optCountRow"><input type="checkbox" id="optCount"> Mostra il conteggio delle carte (Hi-Lo)</label>
+      </div>
+    </details>
+
+    <div class="col-main">
+      <div class="felt">
+        <section class="area" id="dealerArea" aria-label="Banco">
+          <div class="area-head"><span class="area-title">Banco</span><span class="total" id="dealerTotal"></span></div>
+          <div class="hand" id="dealerHand"></div>
+        </section>
+        <section class="area" aria-label="Le tue carte">
+          <div class="area-head"><span class="area-title">Tu</span><span class="total" id="betShown"></span></div>
+          <div class="hands" id="playerHands"></div>
+        </section>
+        <p class="info" id="info" aria-live="polite"></p>
+      </div>
+
+      <div class="panel" id="betPanel">
+        <div class="betline"><span>Puntata (soldi finti)</span><b id="betAmount">0 €</b></div>
+        <div class="chips" id="chips">
+          <button class="chip" type="button" data-chip="5" aria-label="Aggiungi 5 euro">5</button>
+          <button class="chip" type="button" data-chip="10" aria-label="Aggiungi 10 euro">10</button>
+          <button class="chip" type="button" data-chip="25" aria-label="Aggiungi 25 euro">25</button>
+          <button class="chip" type="button" data-chip="50" aria-label="Aggiungi 50 euro">50</button>
+          <button class="chip" type="button" data-chip="100" aria-label="Aggiungi 100 euro">100</button>
+        </div>
+        <div class="row2">
+          <button class="btn ghost" id="btnClear" type="button">Azzera puntata</button>
+          <button class="btn ghost" id="btnRebet" type="button">Ripeti puntata</button>
+          <button class="btn wide hit" id="btnDeal" type="button">Distribuisci</button>
+          <button class="btn wide split" id="btnRefill" type="button" hidden>Ricarica 1.000 € finti</button>
+        </div>
+        <p class="hint" id="betHint"></p>
+      </div>
+
+      <div class="panel" id="insPanel" hidden>
+        <p id="insText"></p>
+        <div class="row2">
+          <button class="btn split" id="btnInsYes" type="button">Assicurati</button>
+          <button class="btn hit" id="btnInsNo" type="button">No, grazie</button>
+        </div>
+      </div>
+
+      <div class="actions" id="actions" hidden>
+        <button class="btn hit" id="btnHit" type="button">Carta</button>
+        <button class="btn" id="btnStand" type="button">Stai</button>
+        <button class="btn double" id="btnDouble" type="button">Raddoppia</button>
+        <button class="btn split" id="btnSplit" type="button">Dividi</button>
+        <button class="btn sur wide" id="btnSurrender" type="button">Arrenditi (perdi metà puntata)</button>
+      </div>
+      <p class="hint" id="actionHint" aria-live="polite"></p>
+      <button class="btn wide" id="btnNext" type="button" hidden style="width:100%;margin-top:12px">Prossima mano</button>
+    </div>
+
+    <div class="col-side">
+      <div class="box" id="feedback" hidden aria-live="polite"></div>
+      <div class="box" id="outcome" hidden aria-live="polite"></div>
+      <details class="box prob" id="probPanel" hidden>
+        <summary id="probSummary">Probabilità</summary>
+        <div class="probbody" id="probBody" aria-live="polite"></div>
+      </details>
+      <div class="box" id="countBox" hidden></div>
+      <div class="deckinfo" id="deckInfo"></div>
+    </div>
+  </section>
+
+  <!-- ============ SALDO ============ -->
+  <section class="tab" id="tab-saldo" aria-label="Saldo e statistiche" hidden>
+    <h2>Saldo e statistiche</h2>
+    <div class="kpis" id="kpis"></div>
+    <h3>Il tuo saldo, mano per mano</h3>
+    <svg class="chart" id="chart" viewBox="0 0 320 150" role="img" aria-label="Grafico del saldo mano per mano"></svg>
+    <p class="muted" id="chartNote"></p>
+    <div class="box" id="edgeBox"></div>
+    <div class="box safe">
+      <h3 style="margin-top:0">Gioca sicuro</h3>
+      <ul>
+        <li>Decidi prima quanto puoi permetterti di perdere e porta solo quello.</li>
+        <li>Fermati quando l'hai perso: non rincorrere le perdite.</li>
+        <li>Nessun sistema di puntata (per esempio raddoppiare dopo ogni sconfitta) cambia il vantaggio del banco.</li>
+        <li>Tieni d'occhio il tempo che passi al tavolo.</li>
+      </ul>
+      <p>Telefono Verde Nazionale per le problematiche legate al gioco d'azzardo (Istituto Superiore di Sanità): <a href="tel:800558822"><strong>800&nbsp;558&nbsp;822</strong></a>.</p>
+      <label class="check"><input type="checkbox" id="optReminder"> Promemoria ogni 30 minuti di gioco</label>
+      <p class="muted small">Un avviso discreto con il tempo passato e il saldo. Qui i soldi sono finti, ma l'abitudine serve per quando giocherai davvero.</p>
+    </div>
+    <h3>Azioni</h3>
+    <div class="row2">
+      <button class="btn split" id="btnRefill2" type="button">Ricarica 1.000 € finti</button>
+      <button class="btn ghost" id="btnResetAll" type="button">Azzera tutto</button>
+    </div>
+    <p class="hint" id="resetHint" aria-live="polite"></p>
+  </section>
+
+  <!-- ============ ESAME ============ -->
+  <section class="tab" id="tab-esame" aria-label="Esame" hidden>
+    <h2>Esame</h2>
+    <div id="examStart">
+      <p>Serie da 20 domande: ti mostro la tua mano e la carta del banco, tu scegli la mossa. Nessuna partita: solo la decisione, con la spiegazione subito dopo. Le domande vanno più spesso sulle caselle difficili e su quelle dove sbagli.</p>
+      <p class="muted" id="examProfile"></p>
+      <div class="seg" id="examFilter" role="group" aria-label="Tipo di mani">
+        <button type="button" data-f="all" aria-pressed="true">Tutte</button>
+        <button type="button" data-f="hard" aria-pressed="false">Dure</button>
+        <button type="button" data-f="soft" aria-pressed="false">Morbide</button>
+        <button type="button" data-f="pair" aria-pressed="false">Coppie</button>
+      </div>
+      <button class="btn wide hit" id="examGo" type="button" style="width:100%">Comincia la serie</button>
+    </div>
+    <div id="examRun" hidden>
+      <p><strong id="examCount">Domanda 1 di 20</strong> · <span id="examScore">giuste 0</span></p>
+      <div class="progress" aria-hidden="true"><i id="examBar" style="width:0%"></i></div>
+      <div class="felt">
+        <div class="area"><div class="area-head"><span class="area-title">Banco mostra</span></div><div class="hand" id="qDealer"></div></div>
+        <div class="area"><div class="area-head"><span class="area-title">Tu hai</span><span class="total" id="qTotal"></span></div><div class="qhand" id="qHand"></div></div>
+      </div>
+      <div class="answers" id="qAnswers" role="group" aria-label="Scegli la mossa"></div>
+      <p class="hint" id="qHint"></p>
+      <div class="box" id="qFeedback" hidden aria-live="polite"></div>
+      <button class="btn wide" id="examNext" type="button" hidden style="width:100%;margin-top:12px">Avanti</button>
+    </div>
+    <div id="examEnd" hidden>
+      <div class="box" id="examSummary"></div>
+      <button class="btn wide hit" id="examAgain" type="button" style="width:100%;margin-top:12px">Nuova serie</button>
+    </div>
+  </section>
+
+  <!-- ============ TABELLA ============ -->
+  <section class="tab" id="tab-tabella" aria-label="Tabella della strategia" hidden>
+    <h2>Tabella della strategia</h2>
+    <p class="muted" id="tabProfile"></p>
+    <details class="box" id="diffBox">
+      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">Europa e America: le differenze principali</summary>
+      <ul class="diff" id="diffList"></ul>
+    </details>
+    <div class="legend" role="group" aria-label="Legenda">
+      <span><i class="c-C">C</i> Carta</span>
+      <span><i class="c-S">S</i> Stai</span>
+      <span><i class="c-R">R</i> Raddoppia</span>
+      <span><i class="c-D">D</i> Dividi</span>
+      <span><i class="c-A">A</i> Arrenditi</span>
+      <span class="muted small">Lettera piccola: cosa fare se non puoi raddoppiare o arrenderti.</span>
+    </div>
+    <div id="stratTables"></div>
+    <div class="box" id="cellDetail" hidden aria-live="polite"></div>
+    <p class="muted" id="tabTip">Tocca una casella per leggere la spiegazione. Il pallino rosso con il numero indica quante volte hai sbagliato quella casella.</p>
+    <div class="box" id="worst" hidden></div>
+  </section>
+
+  <!-- ============ CONTEGGIO ============ -->
+  <section class="tab" id="tab-conta" aria-label="Conteggio delle carte" hidden>
+    <h2>Conteggio delle carte (Hi-Lo)</h2>
+    <div class="box note">
+      <p><strong>Attenzione.</strong> Contare le carte è legale, ma il casinò può chiederti di smettere o di lasciare il tavolo. A Venezia i tavoli normali usano la mescolatrice continua: le carte tornano nel mazzo a ogni mano e contare non serve. Il conteggio ha senso solo ai tavoli col sabot (i tavoli riservati).</p>
+    </div>
+    <h3>Come funziona</h3>
+    <ul>
+      <li>Ogni carta che esce cambia un numero, il <strong>conteggio corrente</strong>: carte da 2 a 6 = <strong>+1</strong>; da 7 a 9 = <strong>0</strong>; da 10 a Asso = <strong>−1</strong>.</li>
+      <li>Perché: le carte basse che escono lasciano nel mazzo più carte alte, che aiutano il giocatore; le carte alte che escono fanno l'opposto.</li>
+      <li>Il <strong>conteggio reale</strong> è il conteggio corrente diviso i mazzi rimasti. Esempio: conteggio +6 con 3 mazzi rimasti = +2.</li>
+    </ul>
+    <h3>A cosa serve</h3>
+    <ul>
+      <li><strong>Puntare di più quando il conteggio reale è alto.</strong> Con il conteggio reale alto nel mazzo restano molte carte da 10 e Asso: escono più blackjack e il banco sballa di più, quindi il giocatore ha un piccolo vantaggio. Si alza la puntata quando il conteggio è alto e si tiene la puntata minima quando è basso. È questo l'uso principale.</li>
+      <li><strong>Le mosse restano quelle della tabella.</strong> L'unica deviazione che usiamo: assicurazione solo con conteggio reale +3 o più.</li>
+      <li>Il vantaggio è piccolo e arriva solo su tante mani, con la scarpa lunga. Non è un modo per vincere ogni sera.</li>
+      <li>Esempio di puntata, <strong>solo a scopo di esercizio e non un consiglio</strong>: conteggio reale +1 o meno = puntata minima (1 unità); poi un'unità in più per ogni punto sopra +1 (+2 = 2 unità, +3 = 3 unità...).</li>
+    </ul>
+    <h3>Esercizio 1: le carte passano una alla volta</h3>
+    <div id="cA">
+      <div class="row2">
+        <div><label for="cAn">Quante carte</label>
+          <select id="cAn" style="width:100%"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="52">52 (un mazzo)</option></select></div>
+        <div><label for="cAper">Per volta</label>
+          <select id="cAper" style="width:100%"><option value="1">1 carta</option><option value="2">2 carte</option></select></div>
+      </div>
+      <label for="cAspeed">Velocità: <span id="cAspeedTxt">1,2 secondi a carta</span></label>
+      <input class="range" type="range" id="cAspeed" min="3" max="25" value="12" step="1">
+      <button class="btn wide hit" id="cAgo" type="button" style="width:100%">Via</button>
+      <div class="flash" id="cAflash" aria-live="off"></div>
+      <div id="cAask" hidden>
+        <p><strong>Quanto è il conteggio corrente?</strong></p>
+        <div class="keyshow" id="cAkey" aria-live="polite">&nbsp;</div>
+        <div class="keypad" id="cAkeys"></div>
+      </div>
+      <div class="box" id="cAres" hidden aria-live="polite"></div>
+    </div>
+    <h3>Esercizio 2: dal corrente al reale</h3>
+    <div id="cB">
+      <p id="cBq" class="muted">Premi "Nuova domanda".</p>
+      <div class="keyshow" id="cBkey" aria-live="polite">&nbsp;</div>
+      <div class="keypad" id="cBkeys"></div>
+      <button class="btn wide" id="cBnew" type="button" style="width:100%">Nuova domanda</button>
+      <div class="box" id="cBres" hidden aria-live="polite"></div>
+    </div>
+    <h3>Al tavolo</h3>
+    <p>Nella scheda Gioca, nelle opzioni, c'è "Mostra il conteggio": funziona col sabot (Venezia con la mescolatrice continua spenta) e online, e mostra anche un esempio di puntata. Con la mescolatrice continua non c'è niente da contare.</p>
+  </section>
+
+  <!-- ============ REGOLE ============ -->
+  <section class="tab" id="tab-regole" aria-label="Regole" hidden>
+    <h2>Regole</h2>
+    <div id="rulesBody"></div>
+  </section>
+  </main>
+</div>
+<script>
+/*@JS*/
+</script>
+</body>
+</html>

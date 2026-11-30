@@ -8,7 +8,7 @@ const UP_VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 // Regole dei due profili. Le note spiegano da dove viene ogni scelta.
 const PROFILES = {
   venezia: {
-    id: 'venezia', name: 'Venezia / Italia', decks: 6,
+    id: 'venezia', tableKey: 'venezia', name: 'Venezia / Italia', decks: 6,
     hole: false,            // il banco riceve la seconda carta solo dopo i giocatori
     surrender: false,       // la resa non esiste
     mustHitLow: true,       // obbligo di chiedere carta con totale 11 o meno
@@ -19,11 +19,21 @@ const PROFILES = {
     bjLossAll: true         // assunzione: col blackjack del banco si perde tutto (anche raddoppi e divisioni)
   },
   online: {
-    id: 'online', name: 'Online / estero', decks: 6,
+    id: 'online', tableKey: 'online', name: 'Online / estero', decks: 6,
     hole: true, surrender: true, mustHitLow: false, splitByRank: false,
     doubleFirst: 'any', doubleAfterSplit: 'any', maxHands: 4, bjLossAll: false
   }
 };
+
+// Profilo con l'interruttore "Resa": Venezia di base senza resa, online di base con resa tardiva.
+// A Venezia, con la resa accesa, si sceglie prima che il banco prenda la seconda carta (resa "anticipata" per forza di cose).
+function makeProfile(id, resa) {
+  const p = Object.assign({}, PROFILES[id]);
+  p.surrender = !!resa;
+  p.tableKey = id === 'venezia' ? (resa ? 'venezia_resa' : 'venezia') : (resa ? 'online' : 'online_noresa');
+  return p;
+}
+const TABLE_KEYS = ['venezia', 'venezia_resa', 'online', 'online_noresa'];
 
 function cardValue(rank) {
   if (rank === 'A') return 11;
@@ -98,7 +108,7 @@ function trueCount(running, cardsLeft) {
 function insuranceAdvice(tc) { return tc >= 3; }
 
 // ---------- strategia ----------
-function tableOf(P) { return TABLES[P.id]; }
+function tableOf(P) { return TABLES[P.tableKey]; }
 function codeOf(P, kind, key, up) {
   const t = tableOf(P).cells[kind][key];
   return t ? t[up - 2] : null;
@@ -132,7 +142,8 @@ function bestMove(P, cards, up, ctx) {
   return { action: act, cell: cell, code: code, fallback: fallback };
 }
 // Decisione "ovvia"? (non conta nella percentuale di scelte giuste)
-function isObvious(kind, key) {
+function isObvious(kind, key, code) {
+  if (code && /^[ARD]/.test(code)) return false; // raddoppio, resa e divisione non sono mai "ovvi"
   if (kind === 'hard') return key <= 8 || key >= 17;
   if (kind === 'soft') return key >= 19;
   return false;
@@ -278,12 +289,14 @@ function actSurrender(r) {
   advance(r); return r;
 }
 function dealerNeedsToPlay(r) {
-  if (!r.P.hole) return true; // a Venezia il banco completa sempre la mano (regola 13 del regolamento)
+  // a Venezia il banco prende sempre la seconda carta (regola 13: completa la mano; se ti sei arreso non pesca oltre, ma la seconda carta serve: col blackjack la resa non vale)
+  if (!r.P.hole) return r.dealer.length < 2 || r.hands.some(function (h) { return !h.surrendered; });
   return r.hands.some(function (h) { return !h.surrendered && handValue(h.cards).total <= 21; });
 }
 // Un passo del banco. Restituisce 'reveal' (scopre la carta), 'draw' (pesca) o null quando ha finito (e chiude la mano).
 function dealerStep(r) {
   if (r.phase !== 'dealer') return null;
+  if (!r.P.hole && !dealerNeedsToPlay(r)) { finalize(r); return null; }
   if (!r.holeShown) {
     r.holeShown = true;
     if (!r.P.hole) { r.dealer.push(r.draw()); return 'draw'; }
@@ -303,7 +316,7 @@ function finalize(r) {
   r.results = r.hands.map(function (h) {
     const hv = handValue(h.cards), p = hv.total;
     let res, n;
-    if (h.surrendered) { res = 'surrender'; n = -h.bet / 2; }
+    if (h.surrendered) { if (dBJ) { res = 'lose'; n = -h.bet; } else { res = 'surrender'; n = -h.bet / 2; } } // col blackjack del banco la resa non vale (solo Venezia: online il blackjack si controlla prima)
     else if (isNatural(r, h)) { if (dBJ) { res = 'push'; n = 0; } else { res = 'blackjack'; n = h.bet * 1.5; } }
     else if (p > 21) { res = 'lose'; n = -h.bet; }
     else if (dBJ) { res = 'lose'; n = -h.bet; }

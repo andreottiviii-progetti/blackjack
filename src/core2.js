@@ -51,7 +51,8 @@ function explainBody(P, cards, upRank, rec, L, whyDouble) {
       else parts.push('Hai due ' + nameOfPair(v) + ' (' + t + ' in tutto) e il banco mostra ' + d + '. Contro questa carta il banco finisce spesso a 17 o sballa, e due mani che partono da ' + nameOfPair(v) + ' rendono più di un solo ' + t + ': dividi.');
     } else {
       // pair non diviso: spiega perché
-      if (v === 10) parts.push('Hai 20 con due carte da 10: è già quasi imbattibile. Dividere rovina una mano fortissima: stai.');
+      if (act === 'surrender') parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. Giocare questa mano, dividendo o no, costa in media più di mezza puntata. Arrendersi costa mezza puntata: è la mossa che perde meno. Si può fare solo come primissima mossa' + (venezia ? (noHole ? '. Attenzione: senza carta coperta, se il banco fa blackjack la resa non vale e perdi tutta la puntata' : '') : '') + '.');
+      else if (v === 10) parts.push('Hai 20 con due carte da 10: è già quasi imbattibile. Dividere rovina una mano fortissima: stai.');
       else if (v === 9 && act === 'stand') parts.push(up === 7 ? 'Hai due 9, cioè 18, e il banco mostra un 7: probabilmente ha 17, quindi 18 già vince. Dividere rovina una buona mano: stai.' : 'Hai due 9, cioè 18, e il banco mostra ' + d + ': è una carta forte. Due mani da 9 contro questa carta perdono spesso entrambe: tieni il 18 e stai.');
       else if (v === 8 && act === 'hit') parts.push('Hai due 8, cioè 16, e il banco mostra ' + d + '. A Venezia contro un 10 o un Asso non si divide: metteresti due puntate contro un banco forte e, se il banco ha blackjack, le perderesti entrambe. Si gioca il 16 come mano normale: chiedi carta.');
       else if (v === 11 && act === 'hit') parts.push('Hai due Assi e il banco mostra un Asso. A Venezia non conviene dividere: metteresti due puntate in gioco e, se il banco ha blackjack, le perderesti entrambe. Si gioca come 12 morbido: chiedi carta.');
@@ -67,7 +68,9 @@ function explainBody(P, cards, upRank, rec, L, whyDouble) {
   }
 
   // ----- mani senza divisione -----
-  if (act === 'surrender') {
+  if (act === 'surrender' && venezia) {
+    parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. Arrendersi costa mezza puntata; giocare questa mano costa in media di più. Si può fare solo come primissima mossa, sulle prime due carte' + (noHole ? '. Attenzione: senza carta coperta, se il banco fa blackjack la resa non vale e perdi tutta la puntata' : '') + '.');
+  } else if (act === 'surrender') {
     parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. È una delle situazioni peggiori: chiedendo carta o stando perdi in media più di mezza puntata. Arrendersi costa esattamente metà puntata, quindi qui è la mossa che perde di meno. Si può fare solo come primissima mossa.');
   } else if (act === 'double') {
     if (cell.kind === 'hard') {
@@ -87,8 +90,8 @@ function explainBody(P, cards, upRank, rec, L, whyDouble) {
       parts.push('Hai 12 e il banco mostra ' + d + '. È una carta debole, ma con 12 sballi solo pescando un 10 o una figura (4 tipi di carta su 13). Il rischio è piccolo e 12 vale poco: qui conviene chiedere carta.');
     } else if (cell.kind === 'hard') {
       parts.push('Hai ' + t + ' e il banco mostra ' + d + ': è una carta forte, con buone probabilità il banco arriva a 17 o più. Fermarti a ' + t + ' perde quasi sempre, quindi conviene rischiare e chiedere carta.');
-      if (rec.code.charAt(0) === 'A' && rec.fallback) parts.push('Online si potrebbe anche arrendersi come prima mossa (costa metà puntata): ora che non è più possibile, si chiede carta.');
-      if (venezia) {
+      if (rec.code.charAt(0) === 'A' && rec.fallback) parts.push('Come prima mossa ci si potrebbe anche arrendere (costa metà puntata): ora che non è più possibile, si chiede carta.');
+      if (venezia && !P.surrender) {
         const on = codeOf(PROFILES.online, 'hard', t, up);
         if (on && on.charAt(0) === 'A') parts.push('Online qui ci si arrende (si perde metà puntata); a Venezia la resa non esiste, quindi si chiede carta.' + (noHole ? ' In più, senza carta coperta, il banco con ' + d + ' può ancora avere blackjack, e questo rende la mano ancora peggiore.' : ''));
       }
@@ -309,7 +312,7 @@ function computeProbs(counts, up, playerCards, peek) {
 // ---------- esame: scelta e costruzione delle mani ----------
 function allCells(P, filter) { // [{kind,key,up}]
   const out = [];
-  const T = TABLES[P.id].cells;
+  const T = TABLES[P.tableKey].cells;
   ['hard', 'soft', 'pair'].forEach(function (kind) {
     if (filter && filter !== 'all' && filter !== kind) return;
     Object.keys(T[kind]).forEach(function (k) {
@@ -385,5 +388,81 @@ function examLegal(P, cards) {
   const fake = { P: P, hands: [newHand(cards, 1, false, false)], active: 0, phase: 'player', free: 1e9, acted: false };
   const L = legalMoves(fake);
   return { hit: true, stand: L.stand, double: first && L.double, split: first && L.split, surrender: first && L.surrender, standReason: L.standReason };
+}
+
+// ---------- titoli delle caselle ----------
+function cellTitle(kind, key, up) {
+  const upn = up === 11 ? 'Asso' : String(up);
+  const h = kind === 'hard' ? 'Duro ' + key : kind === 'soft' ? 'Morbido ' + key + ' (A+' + (key - 11) + ')' : 'Coppia ' + (key === 11 ? 'A-A' : key + '-' + key);
+  return h + ' contro ' + upn;
+}
+
+// ---------- commenti sulle scelte (scheda Gioca) e silenzio (scheda Libero) ----------
+function qualityLine(dec, result) {
+  if (!dec.length) return '';
+  const allGood = dec.every(function (x) { return x; });
+  const many = dec.length > 1, won = result === 'win';
+  if (allGood) {
+    if (won) return (many ? 'Scelte giuste' : 'Scelta giusta') + ' e mano vinta: così si gioca.';
+    if (result === 'push') return (many ? 'Scelte giuste' : 'Scelta giusta') + '. Il pareggio dipende dalle carte.';
+    return (many ? 'Scelte giuste' : 'Scelta giusta') + ', ma a volte le carte vanno male: sul lungo periodo paga.';
+  }
+  if (won) return 'Hai vinto per fortuna: c\'era una scelta da evitare. Sul lungo periodo quella mossa fa perdere.';
+  if (result === 'push') return 'Pareggio, ma con una scelta da evitare: rivedi il consiglio qui sopra.';
+  return 'C\'era una scelta da evitare: con la mossa giusta avevi più possibilità.';
+}
+// In modalità libera nessuna riga sulla qualità delle scelte.
+function outcomeQualityLine(free, dec, result) { return free ? '' : qualityLine(dec, result); }
+// Riquadro "Scelta giusta/da evitare": in modalità libera non esiste (restituisce null).
+function decisionFeedback(free, P, cards, upRank, rec, L, chosen, whyDouble) {
+  if (free) return null;
+  const correct = rec.action === chosen;
+  return {
+    correct: correct,
+    head: correct ? 'Scelta giusta: ' + ACTION_NAME[chosen] + '.' : 'Scelta da evitare. La mossa giusta era: ' + ACTION_NAME[rec.action] + '.',
+    text: explainChoice(P, cards, upRank, rec, L, chosen, whyDouble)
+  };
+}
+
+// ---------- sessione di gioco libero ----------
+function newSession() {
+  return { ended: false, hands: 0, net: 0, total: 0, correct: 0, all: 0, allCorrect: 0, errors: [] };
+}
+function sessionAddHand(sess, net) {
+  sess.hands++; sess.net = Math.round((sess.net + net) * 100) / 100;
+}
+// d = { correct, obvious, err }: err = dati per rispiegare l'errore a fine sessione
+function sessionAddDecision(sess, d) {
+  sess.all++; if (d.correct) sess.allCorrect++;
+  if (!d.obvious) { sess.total++; if (d.correct) sess.correct++; }
+  if (!d.correct && d.err && sess.errors.length < 300) sess.errors.push(d.err);
+}
+// Dati minimi per rispiegare una scelta sbagliata più tardi (solo numeri e testo semplice: si salvano in localStorage).
+function makeErrorEntry(P, cards, upRank, rec, L, chosen, whyDouble) {
+  return {
+    p: P.tableKey, cards: cards.map(function (c) { return { rank: c.rank, suit: c.suit }; }), up: upRank, chosen: chosen, best: rec.action,
+    L: { hit: !!L.hit, stand: !!L.stand, double: !!L.double, split: !!L.split, surrender: !!L.surrender }, why: whyDouble || ''
+  };
+}
+function profileOfKey(key) {
+  return key === 'venezia_resa' ? makeProfile('venezia', true) : key === 'online_noresa' ? makeProfile('online', false) : PROFILES[key] || PROFILES.venezia;
+}
+// Riepilogo: mani, risultato, % di scelte giuste (solo non ovvie) e ogni errore con la spiegazione completa.
+function sessionSummary(sess) {
+  const errors = sess.errors.map(function (e) {
+    if (e.ins) {
+      const nome = e.nat ? 'Blackjack alla pari' : 'Assicurazione';
+      const fatto = e.take ? (e.nat ? 'hai preso l\'alla pari' : 'hai preso l\'assicurazione') : (e.nat ? 'hai aspettato il 3 a 2' : 'non ti sei assicurato');
+      const meglio = e.take ? (e.nat ? 'aspettare il 3 a 2' : 'niente assicurazione') : (e.nat ? 'alla pari' : 'assicurarti');
+      return { title: nome + ': ' + fatto + ', meglio ' + meglio, text: insuranceExplain(profileOfKey(e.p), null, e.tc, e.useCount, e.nat) };
+    }
+    const P = profileOfKey(e.p), cs = e.cards, up = cardValue(e.up);
+    const rec = bestMove(P, cs, up, { canDouble: e.L.double, canSplit: e.L.split, canSurrender: e.L.surrender });
+    return {
+      title: cellTitle(rec.cell.kind, rec.cell.key, up) + ': hai fatto ' + ACTION_NAME[e.chosen] + ', meglio ' + ACTION_NAME[rec.action],
+      text: explainChoice(P, cs, e.up, rec, e.L, e.chosen, e.why)
+    };
+  });
+  return { hands: sess.hands, net: sess.net, total: sess.total, correct: sess.correct, pct: sess.total ? Math.round(sess.correct / sess.total * 100) : null, errors: errors };
 }
 // CORE-END

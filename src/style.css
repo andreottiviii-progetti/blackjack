@@ -132,13 +132,13 @@
   /* ---------- schede ---------- */
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
     background: var(--solid); border-top: 2px solid var(--panel-border);
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .tabs button {
     min-height: var(--tabs-h); padding: 4px 1px; border: none; background: transparent; color: var(--ink-soft);
-    font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; border-top: 4px solid transparent; letter-spacing: -0.2px;
+    font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; border-top: 4px solid transparent; letter-spacing: -0.2px;
   }
   .tabs button[aria-current="page"] { color: var(--ink); border-top-color: var(--active-border); background: var(--panel); font-weight: 800; }
   .tab { margin-top: 12px; }
@@ -321,17 +321,21 @@
     .top { grid-template-columns: auto 1fr auto auto; grid-template-areas: "title . rules bank"; gap: 10px 20px; }
     .top h1 { font-size: 22px; }
     .ctl select { flex: 0 0 auto; }
-    .tabs { position: static; grid-template-columns: repeat(6, auto); justify-content: start; background: transparent; border: none; border-bottom: 2px solid var(--panel-border); margin-top: 12px; padding: 0; }
+    .tabs { position: static; grid-template-columns: repeat(7, auto); justify-content: start; background: transparent; border: none; border-bottom: 2px solid var(--panel-border); margin-top: 12px; padding: 0; }
     .tabs button { min-height: 52px; padding: 4px 22px; border-top: none; border-bottom: 4px solid transparent; font-size: 17px; }
     .tabs button[aria-current="page"] { border-bottom-color: var(--active-border); }
     .card.big { --cw: 100px; }
-    #tab-gioca { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 0 20px; align-items: start; }
+    #tab-gioca, #freeSlot { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 0 20px; align-items: start; }
     #tab-gioca > .opts { grid-column: 1 / -1; }
     #tab-gioca .col-main > .box:first-child, #tab-gioca .col-main > .panel:first-child { margin-top: 12px; }
-    #tab-gioca .col-side > *:first-child { margin-top: 0; }
+    #tab-gioca .col-side > *:first-child, #freeSlot .col-side > *:first-child { margin-top: 0; }
     .app { --cw: 64px; }
     .hands.multi { --cw: 48px; }
     .cell { min-height: 46px; }
     .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .tab > .narrow { max-width: 640px; }
   }
+
+  details.sum { border: 2px solid var(--panel-border); border-radius: 10px; margin-top: 8px; background: var(--panel); }
+  details.sum > summary { cursor: pointer; min-height: 48px; padding: 10px 12px; font-weight: 600; display: flex; align-items: center; }
+  details.sum > p { margin: 0; padding: 0 12px 12px; }

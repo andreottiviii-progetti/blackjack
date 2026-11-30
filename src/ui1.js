@@ -8,19 +8,22 @@
   const DELAY = 750;
   const KEY = 'bjAllenatore', SCHEMA = 1;
   const START_BANK = 1000, MIN_BET = 5, MAX_HISTORY = 1500;
-  const TAB_NAMES = ['gioca', 'saldo', 'esame', 'tabella', 'conta', 'regole'];
+  const TAB_NAMES = ['gioca', 'libero', 'saldo', 'esame', 'tabella', 'conta', 'regole'];
 
   // ---------- memoria del browser ----------
   function defaults() {
     return {
       v: SCHEMA, profile: 'venezia', csm: true, decks: 6, showProb: true, showCount: false, reminder: false,
       bankroll: START_BANK, lastBet: 10, history: [START_BANK],
-      stats: { venezia: { hands: 0, initial: 0, staked: 0, net: 0 }, online: { hands: 0, initial: 0, staked: 0, net: 0 } },
+      resa: { venezia: false, online: true },
+      stats: { venezia: emptyStat(), venezia_resa: emptyStat(), online: emptyStat(), online_noresa: emptyStat() },
       score: { total: 0, correct: 0, all: 0, allCorrect: 0, streak: 0, best: 0 },
-      errors: { venezia: {}, online: {} },
-      exam: { series: 0, bestRight: 0 }
+      errors: { venezia: {}, venezia_resa: {}, online: {}, online_noresa: {} },
+      exam: { series: 0, bestRight: 0 },
+      session: newSession()
     };
   }
+  function emptyStat() { return { hands: 0, initial: 0, staked: 0, net: 0 }; }
   let S = defaults();
   const num = function (x, d) { return typeof x === 'number' && isFinite(x) ? x : d; };
   function load() {
@@ -37,20 +40,30 @@
       S.bankroll = Math.max(0, num(s.bankroll, START_BANK)); S.lastBet = Math.max(MIN_BET, num(s.lastBet, 10));
       if (Array.isArray(s.history) && s.history.length) S.history = s.history.filter(function (x) { return typeof x === 'number' && isFinite(x); }).slice(-MAX_HISTORY);
       if (!S.history.length) S.history = [S.bankroll];
-      ['venezia', 'online'].forEach(function (id) {
+      if (s.resa && typeof s.resa === 'object') { S.resa.venezia = !!s.resa.venezia; S.resa.online = s.resa.online !== false; }
+      TABLE_KEYS.forEach(function (id) {
         const t = s.stats && s.stats[id];
         if (t) S.stats[id] = { hands: num(t.hands, 0), initial: num(t.initial, 0), staked: num(t.staked, 0), net: num(t.net, 0) };
         const e = s.errors && s.errors[id];
         if (e && typeof e === 'object') Object.keys(e).forEach(function (k) { if (Array.isArray(e[k]) && e[k].length === 2) S.errors[id][k] = [num(e[k][0], 0), num(e[k][1], 0)]; });
       });
       if (s.score) S.score = { total: num(s.score.total, 0), correct: num(s.score.correct, 0), all: num(s.score.all, 0), allCorrect: num(s.score.allCorrect, 0), streak: num(s.score.streak, 0), best: num(s.score.best, 0) };
+      if (s.session && typeof s.session === 'object' && Array.isArray(s.session.errors)) {
+        const q = s.session;
+        S.session = { ended: !!q.ended, hands: num(q.hands, 0), net: num(q.net, 0), total: num(q.total, 0), correct: num(q.correct, 0), all: num(q.all, 0), allCorrect: num(q.allCorrect, 0),
+          errors: q.errors.filter(function (e) { return e && typeof e === 'object' && (e.ins || (Array.isArray(e.cards) && e.L)); }).slice(0, 300) };
+      }
       if (s.exam) S.exam = { series: num(s.exam.series, 0), bestRight: num(s.exam.bestRight, 0) };
     } catch (e) { S = defaults(); }
   }
   function save() {
     try { if (window.localStorage) window.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* memoria piena o bloccata: si va avanti */ }
   }
-  function curP() { return PROFILES[S.profile]; }
+  const profileCache = {};
+  function curP() {
+    const resa = !!S.resa[S.profile], key = S.profile + (resa ? ':r' : ':n');
+    return profileCache[key] || (profileCache[key] = makeProfile(S.profile, resa));
+  }
   function round2(x) { return Math.round(x * 100) / 100; }
 
   // ---------- scarpa e conteggio ----------
@@ -75,6 +88,8 @@
   }
 
   // ---------- stato della partita ----------
+  let tabMode = 'gioca'; // 'gioca' (con commenti) o 'libero' (senza)
+  function freeNow() { return R && R.mode ? R.mode === 'libero' : tabMode === 'libero'; }
   let R = null, uiPhase = 'bet', bet = 10, shown = new Set(), decisions = [], mistakesThisRound = 0;
   let timers = [];
   function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
@@ -170,6 +185,7 @@
       els.betShown.textContent = '';
     }
     renderBank();
+    renderFreeLine();
     renderDeckInfo();
     renderCount();
     setButtons();
@@ -183,7 +199,7 @@
   }
   function renderCount() {
     const P = R ? R.P : curP();
-    if (!S.showCount) { els.countBox.hidden = true; return; }
+    if (!S.showCount || freeNow()) { els.countBox.hidden = true; return; }
     els.countBox.hidden = false;
     if (usesCsm(P)) {
       els.countBox.className = 'box note';
@@ -272,7 +288,7 @@
   }
   function updateProbPanel() {
     const deciding = uiPhase === 'play' && R && R.phase === 'player' && curHand(R) && !curHand(R).done;
-    if (!S.showProb || !deciding) { els.probPanel.hidden = true; return; }
+    if (!S.showProb || !deciding || freeNow()) { els.probPanel.hidden = true; return; }
     const P = R.P, h = curHand(R), L = legalMoves(R);
     const up = cardValue(R.dealer[0].rank);
     const counts = unseenCounts(shoe, P.hole ? R.dealer[1] : null);
@@ -290,8 +306,7 @@
 
   // ---------- messaggi di scelta ----------
   const MOVE_NAME = ACTION_NAME;
-  function showFeedback(correct, chosen, best, text) {
-    const head = correct ? 'Scelta giusta: ' + MOVE_NAME[chosen] + '.' : 'Scelta da evitare. La mossa giusta era: ' + MOVE_NAME[best] + '.';
+  function showFeedback(correct, head, text) {
     els.feedback.hidden = false;
     els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
     els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + text + '</p>';
@@ -304,7 +319,7 @@
     try { el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: block || 'nearest' }); } catch (e) { /* vecchi browser */ }
   }
 
-  function recordDecision(P, cell, up, correct, obvious) {
+  function recordDecision(P, cell, up, correct, obvious, err) {
     const sc = S.score;
     sc.all++; if (correct) sc.allCorrect++;
     if (!obvious) {
@@ -313,9 +328,10 @@
     }
     if (cell) {
       const k = cellKey(cell.kind, cell.key, up);
-      const e = S.errors[P.id][k] || (S.errors[P.id][k] = [0, 0]);
+      const e = S.errors[P.tableKey][k] || (S.errors[P.tableKey][k] = [0, 0]);
       e[0]++; if (!correct) e[1]++;
     }
+    if (R && R.mode === 'libero') sessionAddDecision(S.session, { correct: correct, obvious: obvious, err: err });
     decisions.push(correct);
     if (!correct) mistakesThisRound++;
     save();
@@ -338,6 +354,7 @@
     prepareShoe(P);
     shown = new Set(); decisions = []; mistakesThisRound = 0;
     R = newRound(P, bet, round2(S.bankroll - bet), drawCard);
+    R.mode = tabMode;
     S.lastBet = bet; save();
     els.feedback.hidden = true; els.outcome.hidden = true;
     if (R.phase === 'insurance') {
@@ -386,12 +403,14 @@
     const tc = currentTrueCount();
     const adviceYes = useCount && insuranceAdvice(tc);
     const correct = take === adviceYes;
-    recordDecision(R.P, null, 0, correct, false);
-    const head = correct
-      ? 'Scelta giusta: ' + (take ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.'
-      : 'Scelta da evitare. La mossa giusta era: ' + (adviceYes ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.';
-    els.feedback.hidden = false; els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
-    els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + insuranceExplain(R.P, shoe, tc, useCount, nat) + '</p>';
+    recordDecision(R.P, null, 0, correct, false, correct ? null : { ins: true, p: R.P.tableKey, take: take, nat: nat, useCount: useCount, tc: Math.round(tc * 10) / 10 });
+    if (!freeNow()) {
+      const head = correct
+        ? 'Scelta giusta: ' + (take ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.'
+        : 'Scelta da evitare. La mossa giusta era: ' + (adviceYes ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.';
+      els.feedback.hidden = false; els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
+      els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + insuranceExplain(R.P, shoe, tc, useCount, nat) + '</p>';
+    } else els.feedback.hidden = true;
     answerInsurance(R, take);
     uiPhase = 'wait';
     afterDealFromInsurance();
@@ -405,11 +424,12 @@
     const hand = curHand(R), P = R.P, upRank = R.dealer[0].rank, up = cardValue(upRank);
     const rec = recommend(R);
     const correct = rec.action === action;
-    const obvious = isObvious(rec.cell.kind, rec.cell.key);
-    recordDecision(P, rec.cell, up, correct, obvious);
+    const obvious = isObvious(rec.cell.kind, rec.cell.key, rec.code);
+    const whyD = L.double ? '' : whyNot(R, 'double');
+    recordDecision(P, rec.cell, up, correct, obvious, correct ? null : makeErrorEntry(P, hand.cards, upRank, rec, L, action, whyD));
     const prefix = R.hands.length > 1 ? 'Mano ' + (R.active + 1) + ' di ' + R.hands.length + '. ' : '';
-    const text = explainChoice(P, hand.cards, upRank, rec, L, action, L.double ? '' : whyNot(R, 'double'));
-    showFeedback(correct, action, rec.action, prefix + text);
+    const fb = decisionFeedback(freeNow(), P, hand.cards, upRank, rec, L, action, whyD);
+    if (fb) showFeedback(fb.correct, fb.head, prefix + fb.text); else els.feedback.hidden = true;
     const name = handName();
     const activeBefore = R.active;
     if (action === 'hit') actHit(R);
@@ -424,7 +444,7 @@
     if (action === 'hit') msg = name + 'peschi ' + cardText(last) + (hv.total > 21 ? ' e arrivi a ' + hv.total + ': sballato.' : hv.total === 21 ? ' e hai 21: ti fermi qui.' : '. Ora hai ' + hv.total + (hv.soft ? ' morbido' : '') + ': cosa fai?');
     else if (action === 'stand') msg = name + 'ti fermi a ' + hv.total + '.';
     else if (action === 'double') msg = name + 'raddoppi (puntata ' + fmtEur(hand.bet) + '), peschi ' + cardText(last) + ' e arrivi a ' + hv.total + (hv.total > 21 ? ': sballato.' : '.');
-    else if (action === 'surrender') msg = 'Ti arrendi: perdi metà puntata (' + fmtEur(hand.bet / 2) + ').';
+    else if (action === 'surrender') msg = 'Ti arrendi: perdi metà puntata (' + fmtEur(hand.bet / 2) + ').' + (P.hole ? '' : ' Il banco prende la seconda carta: se fa blackjack la resa non vale e perdi tutta la puntata.');
     else msg = (hand.cards[0].rank === 'A' ? 'Dividi gli Assi: ognuno riceve una sola carta.' : 'Dividi: ora giochi ' + R.hands.length + ' mani, una alla volta da sinistra.');
     say(msg);
 
@@ -458,7 +478,8 @@
     if (!R) return;
     if (R.phase !== 'done') finalize(R);
     S.bankroll = Math.max(0, round2(S.bankroll + R.net));
-    const st = S.stats[R.P.id];
+    const st = S.stats[R.P.tableKey];
+    if (R.mode === 'libero') sessionAddHand(S.session, R.net);
     st.hands++; st.initial = round2(st.initial + R.bet); st.staked = round2(st.staked + R.staked); st.net = round2(st.net + R.net);
     S.history.push(S.bankroll);
     if (S.history.length > MAX_HISTORY) S.history = S.history.slice(-MAX_HISTORY);
@@ -485,7 +506,7 @@
       else {
         title = 'Hai perso';
         if (p > 21) detail = 'Sei andato oltre 21 con ' + p + '.';
-        else if (dBJ) detail = h.doubled ? 'Il banco ha blackjack: perdi anche il raddoppio.' : 'Il banco ha blackjack.';
+        else if (dBJ) detail = h.surrendered ? 'Il banco ha blackjack: la resa non vale e perdi tutta la puntata.' : h.doubled ? 'Il banco ha blackjack: perdi anche il raddoppio.' : 'Il banco ha blackjack.';
         else detail = 'Il banco ha ' + d + ' contro il tuo ' + p + '.';
       }
       detail = '<p>' + detail + '</p>';
@@ -503,26 +524,12 @@
     if (dBJ && P.bjLossAll && R.hands.some(function (h) { return h.doubled; }) || (dBJ && P.bjLossAll && R.hands.length > 1)) detail += '<p>A Venezia (nostra assunzione, vedi Regole) col blackjack del banco si perdono tutte le puntate, anche raddoppi e divisioni.</p>';
     if (R.insurance > 0) detail += '<p>Assicurazione: ' + (dBJ ? 'vinta ' + signedEur(2 * R.insurance) : 'persa ' + signedEur(-R.insurance)) + '.</p>';
     const overall = R.net > 0 ? 'win' : R.net < 0 ? 'lose' : 'push';
-    const q = qualityLine(decisions, overall);
+    const q = outcomeQualityLine(freeNow(), decisions, overall);
     els.outcome.hidden = false;
     els.outcome.className = 'box';
     els.outcome.innerHTML = '<p class="outcome-title">' + title + ' · ' + signedEur(R.net) + '</p>' + detail + (q ? '<p class="quality">' + q + '</p>' : '');
     bringIntoView(els.outcome);
   }
-  function qualityLine(dec, result) {
-    if (!dec.length) return '';
-    const allGood = dec.every(function (x) { return x; });
-    const many = dec.length > 1, won = result === 'win';
-    if (allGood) {
-      if (won) return (many ? 'Scelte giuste' : 'Scelta giusta') + ' e mano vinta: così si gioca.';
-      if (result === 'push') return (many ? 'Scelte giuste' : 'Scelta giusta') + '. Il pareggio dipende dalle carte.';
-      return (many ? 'Scelte giuste' : 'Scelta giusta') + ', ma a volte le carte vanno male: sul lungo periodo paga.';
-    }
-    if (won) return 'Hai vinto per fortuna: c\'era una scelta da evitare. Sul lungo periodo quella mossa fa perdere.';
-    if (result === 'push') return 'Pareggio, ma con una scelta da evitare: rivedi il consiglio qui sopra.';
-    return 'C\'era una scelta da evitare: con la mossa giusta avevi più possibilità.';
-  }
-
   // ---------- eventi del tavolo ----------
   document.querySelectorAll('.chip').forEach(function (b) {
     b.addEventListener('click', function () { const v = Number(b.dataset.chip); if (uiPhase === 'bet' && bet + v <= S.bankroll) { bet += v; renderBetPanel(); } });

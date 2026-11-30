@@ -11,7 +11,9 @@ const ALL = { canDouble: true, canSplit: true, canSurrender: true };
 test('le tabelle nella pagina coincidono con il motore di calcolo', () => {
   const eng = computeAll();
   const page = JSON.parse(JSON.stringify(A.TABLES));
-  for (const id of ['venezia', 'online']) {
+  assert.deepEqual(Object.keys(page).sort(), Object.keys(eng).sort());
+  assert.deepEqual(Object.keys(page).sort(), Array.from(A.TABLE_KEYS).sort());
+  for (const id of A.TABLE_KEYS) {
     assert.deepEqual(page[id].cells, eng[id].cells, 'celle ' + id);
     assert.deepEqual(page[id].ev, eng[id].ev, 'valori attesi ' + id);
     assert.equal(page[id].edge, eng[id].edge, 'vantaggio ' + id);
@@ -23,6 +25,32 @@ test('vantaggio del banco giocando perfetto: nel range atteso', () => {
   assert.ok(v > 0.3 && v < 0.9, 'Venezia ' + v);
   assert.ok(o > 0.2 && o < 0.7, 'online ' + o);
   assert.ok(v > o, 'a Venezia (senza carta coperta, niente resa) il banco ha più vantaggio');
+  const vr = A.TABLES.venezia_resa.edge * 100, on = A.TABLES.online_noresa.edge * 100;
+  assert.ok(vr < v, 'la resa a Venezia toglie vantaggio al banco: ' + vr);
+  assert.ok(on > o, 'senza resa online il banco guadagna di più: ' + on);
+  for (const k of A.TABLE_KEYS) assert.ok(A.TABLES[k].edge > 0, 'il vantaggio del banco deve essere positivo: ' + k + ' ' + A.TABLES[k].edge);
+  assert.ok(vr > 0.2 && vr < 0.52 && on > 0.33 && on < 0.8);
+});
+test('caselle di resa trovate dal motore per Venezia (resa accesa)', () => {
+  const T = A.TABLES.venezia_resa.cells;
+  const found = [];
+  ['hard', 'soft', 'pair'].forEach(kind => Object.keys(T[kind]).forEach(key => T[kind][key].forEach((c, i) => { if (c.charAt(0) === 'A') found.push(kind + ' ' + key + ' contro ' + (i + 2)); })));
+  assert.ok(found.length >= 5, found.join('; '));
+  assert.ok(found.includes('hard 16 contro 10') && found.includes('hard 16 contro 11') && found.includes('hard 15 contro 10') && found.includes('pair 8 contro 10'));
+  // senza resa nessuna casella ha la lettera A
+  ['venezia', 'online_noresa'].forEach(id => ['hard', 'soft', 'pair'].forEach(kind => Object.values(A.TABLES[id].cells[kind]).forEach(r => r.forEach(c => assert.ok(c.charAt(0) !== 'A', id)))));
+});
+test('Venezia con resa: spiegazione a parole (mezza puntata, in media costa di più)', () => {
+  const P = A.makeProfile('venezia', true);
+  assert.equal(P.tableKey, 'venezia_resa');
+  const cs = cards(['6', '10']);
+  const L = A.examLegal(P, cs);
+  assert.equal(L.surrender, true);
+  const rec = A.bestMove(P, cs, 10, { canDouble: L.double, canSplit: L.split, canSurrender: L.surrender });
+  assert.equal(rec.action, 'surrender');
+  const t = A.explainMove(P, cs, '10', rec, L, '');
+  assert.match(t, /mezza puntata/); assert.match(t, /in media/); assert.match(t, /blackjack/);
+  assert.equal((t.match(/ogni 100 €/g) || []).length, 1);
 });
 
 function move(P, ranks, up, ctx) { return A.bestMove(P, cards(ranks), up, ctx || ALL).action; }

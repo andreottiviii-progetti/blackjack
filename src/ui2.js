@@ -1,22 +1,61 @@
 
+  // ---------- scheda Libero ----------
+  function renderFreeLine() {
+    const el = $('freeLine'), s = S.session;
+    if (el) el.textContent = 'Sessione: ' + s.hands + (s.hands === 1 ? ' mano' : ' mani') + ' · saldo sessione ' + signedEur(s.net);
+  }
+  function renderFreeTab() {
+    const s = S.session;
+    $('freeBar').hidden = s.ended; $('freeSlot').hidden = s.ended; $('freeSummary').hidden = !s.ended;
+    $('freeHint').textContent = '';
+    if (s.ended) renderSessionSummary();
+    renderFreeLine();
+  }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function renderSessionSummary() {
+    const sm = sessionSummary(S.session);
+    let h = '<p class="outcome-title">Riepilogo della sessione</p><ul>' +
+      '<li>Mani giocate: <strong>' + sm.hands + '</strong></li>' +
+      '<li>Risultato: <strong>' + signedEur(sm.net) + '</strong></li>' +
+      '<li>Scelte giuste (solo decisioni non ovvie): <strong>' + (sm.pct === null ? '–' : sm.pct + '%') + '</strong>' + (sm.total ? ' (' + sm.correct + ' su ' + sm.total + ')' : '') + '</li></ul>';
+    if (!sm.errors.length) h += '<p><strong>Nessun errore</strong> in questa sessione' + (sm.hands ? ': tutte le scelte erano giuste.' : ' (non hai ancora giocato).') + '</p>';
+    else h += '<h3>Errori (' + sm.errors.length + ')</h3><p class="muted small">Tocca un errore per leggere la spiegazione.</p>' +
+      sm.errors.map(function (e) { return '<details class="sum"><summary>' + esc(e.title) + '</summary><p>' + esc(e.text) + '</p></details>'; }).join('');
+    $('freeSummaryBody').innerHTML = h;
+  }
+  $('btnEndSession').addEventListener('click', function () {
+    if (uiPhase !== 'bet' && uiPhase !== 'done') { $('freeHint').textContent = 'Finisci prima la mano in corso.'; return; }
+    S.session.ended = true; save(); renderFreeTab();
+    try { window.scrollTo(0, 0); } catch (e) { /* ok */ }
+  });
+  $('btnNewSession').addEventListener('click', function () {
+    S.session = newSession(); save();
+    if (uiPhase === 'done') toBet();
+    renderFreeTab();
+  });
+
   // ---------- scheda Saldo ----------
   function edgeFor(id) { return TABLES[id].edge; }
+  function pct2(x) { const r = Math.round(x * 100) / 100; return (r > 0 ? '+' : r < 0 ? '−' : '') + fmtNum(Math.abs(r), 2); }
   function renderStats() {
-    const a = S.stats.venezia, b = S.stats.online;
-    const hands = a.hands + b.hands, initial = a.initial + b.initial, staked = a.staked + b.staked, net = a.net + b.net;
-    const expectedEdge = initial > 0 ? (a.initial * edgeFor('venezia') + b.initial * edgeFor('online')) / initial : edgeFor(S.profile);
+    let hands = 0, initial = 0, staked = 0, net = 0, edgeW = 0;
+    TABLE_KEYS.forEach(function (k) { const t = S.stats[k]; hands += t.hands; initial += t.initial; staked += t.staked; net += t.net; edgeW += t.initial * edgeFor(k); });
+    const P = curP();
+    const expectedEdge = initial > 0 ? edgeW / initial : edgeFor(P.tableKey);
     const pctNet = initial > 0 ? net / initial * 100 : 0;
     const k = function (label, val) { return '<div class="kpi"><span class="muted">' + label + '</span><b>' + val + '</b></div>'; };
     $('kpis').innerHTML =
       k('Saldo finto', fmtEur(S.bankroll)) + k('Mani giocate', String(hands)) +
       k('Puntate iniziali', fmtEur(initial)) + k('Messi in gioco in tutto', fmtEur(staked)) +
       k('Risultato netto', signedEur(net)) + k('Il tuo risultato in % delle puntate iniziali', initial > 0 ? signed1(pctNet) + '%' : '–') +
-      k('Vantaggio del banco (gioco perfetto)', fmtNum(expectedEdge * 100, 2) + '%') + k('Scelte giuste (non ovvie)', S.score.total ? Math.round(S.score.correct / S.score.total * 100) + '%' : '–');
-    const e1 = edgeFor('venezia') * 1000, e2 = edgeFor('online') * 1000;
+      k('Vantaggio del banco (gioco perfetto)', (expectedEdge < 0 ? '−' : '') + fmtNum(Math.abs(expectedEdge) * 100, 2) + '%') + k('Scelte giuste (non ovvie)', S.score.total ? Math.round(S.score.correct / S.score.total * 100) + '%' : '–');
+    const e0 = edgeFor(P.tableKey) * 1000;
+    const E = function (key) { return pct2(edgeFor(key) * 100).replace('+', ''); };
     $('edgeBox').innerHTML =
-      '<p><strong>Anche giocando perfetto, sul lungo periodo il banco vince circa ' + fmtNum(e1, 1) + ' € ogni 1.000 € puntati con le regole di Venezia (' + fmtNum(e2, 1) + ' € con quelle online).</strong> Il "puntato" è la puntata iniziale di ogni mano.</p>' +
-      '<p>Il tuo risultato' + (initial > 0 ? ' finora è ' + signed1(pctNet) + '% delle puntate iniziali. Tu, giocando perfetto: in media −' + fmtNum(expectedEdge * 100, 2) + '%.' : ': gioca qualche mano.') +
-      ' Con poche centinaia di mani la fortuna conta molto più della strategia: il tuo risultato può essere lontanissimo dal teorico, in positivo o in negativo. Una buona strategia non fa vincere: fa perdere il meno possibile. La percentuale di scelte giuste conta solo le decisioni non ovvie (esclusi duro fino a 8, duro 17 o più, morbido 19 o più, e il 21).</p>';
+      '<p><strong>Anche giocando perfetto, sul lungo periodo ' + (e0 >= 0 ? 'il banco vince' : 'il giocatore vince') + ' circa ' + fmtNum(Math.abs(e0), 1) + ' € ogni 1.000 € puntati con le regole in uso (' + P.name + (P.surrender ? ', con resa' : ', senza resa') + ').</strong> Il "puntato" è la puntata iniziale di ogni mano.</p>' +
+      '<p class="muted">Vantaggio del banco, tutte le combinazioni: Venezia senza resa ' + E('venezia') + '% · Venezia con resa ' + E('venezia_resa') + '% · online con resa ' + E('online') + '% · online senza resa ' + E('online_noresa') + '%. A Venezia la resa non esiste davvero: l\'interruttore serve per allenarsi in casinò che la offrono.</p>' +
+      '<p>Il tuo risultato' + (initial > 0 ? ' finora è ' + signed1(pctNet) + '% delle puntate iniziali. Tu, giocando perfetto: in media ' + pct2(-expectedEdge * 100) + '%.' : ': gioca qualche mano.') +
+      ' Con poche centinaia di mani la fortuna conta molto più della strategia: il tuo risultato può essere lontanissimo dal teorico, in positivo o in negativo. Una buona strategia non fa vincere: fa perdere il meno possibile. La percentuale di scelte giuste conta solo le decisioni non ovvie (esclusi duro fino a 8, duro 17 o più, morbido 19 o più, e il 21, salvo raddoppio, divisione e resa).</p>';
     renderChart();
     $('optReminder').checked = S.reminder;
   }
@@ -63,11 +102,6 @@
   // ---------- scheda Esame ----------
   const X = { filter: 'all', n: 0, total: 20, right: 0, q: null, answered: false, byKind: null, wrong: [] };
   const KIND_NAME = { hard: 'mani dure', soft: 'mani morbide', pair: 'coppie' };
-  function cellTitle(kind, key, up) {
-    const upn = up === 11 ? 'Asso' : String(up);
-    const h = kind === 'hard' ? 'Duro ' + key : kind === 'soft' ? 'Morbido ' + key + ' (A+' + (key - 11) + ')' : 'Coppia ' + (key === 11 ? 'A-A' : key + '-' + key);
-    return h + ' contro ' + upn;
-  }
   function examSetFilter(f) {
     X.filter = f;
     document.querySelectorAll('#examFilter button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === f ? 'true' : 'false'); });
@@ -88,7 +122,7 @@
     X.n++;
     if (X.n > X.total) { examEnd(); return; }
     const P = curP();
-    const cell = pickCell(P, X.filter, S.errors[P.id]);
+    const cell = pickCell(P, X.filter, S.errors[P.tableKey]);
     const code = codeOf(P, cell.kind, cell.key, cell.up);
     const extra = cell.kind !== 'pair' && /^[RA]/.test(code) && Math.random() < 0.3;
     const cards = makeCards(P, cell, Math.random, extra);
@@ -128,7 +162,7 @@
     const bucket = X.byKind[cell.kind]; bucket[0]++; if (!correct) bucket[1]++;
     if (!correct) X.wrong.push({ kind: cell.kind, key: cell.key, up: q.up, best: rec.action, chosen: a });
     const k = cellKey(cell.kind, cell.key, q.up);
-    const e = S.errors[P.id][k] || (S.errors[P.id][k] = [0, 0]);
+    const e = S.errors[P.tableKey][k] || (S.errors[P.tableKey][k] = [0, 0]);
     e[0]++; if (!correct) e[1]++;
     save();
     document.querySelectorAll('#qAnswers button').forEach(function (b) { b.disabled = true; if (b.dataset.a === rec.action) b.style.outline = '3px solid #2f9e57'; });
@@ -163,7 +197,7 @@
   $('examNext').addEventListener('click', examNext);
   $('examAgain').addEventListener('click', function () { $('examEnd').hidden = true; $('examStart').hidden = false; refreshExamIntro(); });
   function refreshExamIntro() {
-    $('examProfile').textContent = 'Regole in uso: ' + curP().name + (S.exam.series ? ' · serie fatte: ' + S.exam.series + ', record ' + S.exam.bestRight + ' su 20' : '') + '.';
+    $('examProfile').textContent = 'Regole in uso: ' + curP().name + (curP().surrender ? ', con resa' : ', senza resa') + (S.exam.series ? ' · serie fatte: ' + S.exam.series + ', record ' + S.exam.bestRight + ' su 20' : '') + '.';
   }
 
   // ---------- scheda Tabella ----------
@@ -172,8 +206,8 @@
   const PAIR_ROWS = [['2-2', 2], ['3-3', 3], ['4-4', 4], ['5-5', 5], ['6-6', 6], ['7-7', 7], ['8-8', 8], ['9-9', 9], ['10-10', 10], ['A-A', 11]];
   let selCell = null;
   function renderStrat() {
-    const P = curP(), T = TABLES[P.id].cells, errs = S.errors[P.id];
-    $('tabProfile').textContent = 'Regole: ' + P.name + '. Vantaggio del banco giocando perfetto: ' + fmtNum(TABLES[P.id].edge * 100, 2) + '%. Cambia profilo in alto.';
+    const P = curP(), T = TABLES[P.tableKey].cells, errs = S.errors[P.tableKey];
+    $('tabProfile').textContent = 'Regole: ' + P.name + (P.surrender ? ', con resa' : ', senza resa') + '. Vantaggio del banco giocando perfetto: ' + (TABLES[P.tableKey].edge < 0 ? '−' : '') + fmtNum(Math.abs(TABLES[P.tableKey].edge) * 100, 2) + '%. Cambia profilo in alto, la resa nelle opzioni della scheda Gioca.';
     const head = '<tr><th scope="col"></th>' + UP_VALUES.map(function (u) { return '<th scope="col" class="upstripe">' + (u === 11 ? 'A' : u) + '</th>'; }).join('') + '</tr>';
     function table(title, kind, rows) {
       let h = '<table class="strat"><caption>' + title + ' <span class="muted small">(carta del banco in alto)</span></caption><thead>' + head + '</thead><tbody>';
@@ -197,14 +231,14 @@
       '<li><strong>Carta coperta.</strong> In Europa (Venezia) il banco prende la seconda carta solo dopo che hai giocato. In America il banco ha già due carte e, con un 10 o un Asso, controlla subito se ha blackjack.</li>' +
       '<li><strong>Blackjack del banco.</strong> In Europa, se esce dopo, perdi tutte le puntate, anche raddoppi e divisioni (nostra assunzione, il regolamento non lo dice). In America la mano finisce subito e perdi solo la puntata iniziale.</li>' +
       '<li><strong>Raddoppio.</strong> A Venezia solo con totale 11 o meno (Asso = 1; dopo una divisione solo 9, 10, 11). Online con qualsiasi prima coppia di carte.</li>' +
-      '<li><strong>Resa.</strong> A Venezia non esiste. Online c\'è la resa tardiva: come prima mossa perdi metà puntata (16 contro 9, 10, Asso; 15 contro 10).</li>' +
+      '<li><strong>Resa.</strong> A Venezia non esiste (l\'interruttore Resa nelle opzioni serve per allenarsi dove c\'è: lì, senza carta coperta, se il banco fa blackjack la resa non vale e perdi tutta la puntata). Online c\'è la resa tardiva: come prima mossa perdi metà puntata (16 contro 9, 10, Asso; 15 contro 10).</li>' +
       '<li><strong>Divisione.</strong> A Venezia solo carte dello stesso rango (Re + Donna no). Online basta lo stesso valore (Re + Donna sì).</li>' +
       '<li><strong>Effetti sulla tabella.</strong> A Venezia contro 10 e Asso: 11 non si raddoppia e 8-8 non si divide; Asso-Asso contro Asso non si divide. Online si raddoppia 11 contro 10 e si divide sempre 8-8 e Asso-Asso. Vantaggio del banco giocando perfetto: ' + e1 + '% a Venezia contro ' + e2 + '% online.</li>';
     $('cellDetail').hidden = true; selCell = null;
     renderWorst();
   }
   function renderWorst() {
-    const P = curP(), errs = S.errors[P.id];
+    const P = curP(), errs = S.errors[P.tableKey];
     const list = Object.keys(errs).map(function (k) { return { k: k, n: errs[k][0], w: errs[k][1] }; }).filter(function (x) { return x.w > 0; }).sort(function (a, b) { return b.w - a.w || b.n - a.n; }).slice(0, 5);
     const box = $('worst');
     if (!list.length) { box.hidden = true; return; }
@@ -228,7 +262,7 @@
     let html = '<p class="verdict">' + cellTitle(kind, key, up) + ': ' + ACTION_NAME[ACTION_OF[code.charAt(0)]] + '</p>';
     if (alt) html += '<p><strong>Se non puoi ' + (code.charAt(0) === 'R' ? 'raddoppiare' : 'arrenderti') + ':</strong> ' + ACTION_NAME[ACTION_OF[alt]] + '.</p>';
     html += '<p>' + explainMove(P, cards, upRank, rec, L, '') + '</p>';
-    const e = S.errors[P.id][cellKey(kind, key, up)];
+    const e = S.errors[P.tableKey][cellKey(kind, key, up)];
     html += '<p class="muted">' + (e ? 'Qui hai risposto ' + e[0] + (e[0] === 1 ? ' volta' : ' volte') + ' e hai sbagliato ' + e[1] + '.' : 'Non hai ancora incontrato questa casella.') + '</p>';
     const box = $('cellDetail'); box.hidden = false; box.className = 'box'; box.innerHTML = html;
     selCell = kind + ':' + key + ':' + up;
@@ -308,7 +342,7 @@
   // ---------- scheda Regole ----------
   function renderRules() {
     const P = curP(), v = P.id === 'venezia';
-    const e = fmtNum(TABLES[P.id].edge * 100, 2);
+    const e = fmtNum(TABLES[P.tableKey].edge * 100, 2);
     let h = '<p class="muted">Profilo scelto: <strong>' + P.name + '</strong>. Cambialo in alto.</p>';
     if (v) {
       h += '<ul class="rules">' +
@@ -320,12 +354,13 @@
         '<li><strong>Raddoppio:</strong> solo sulle prime due carte, se il totale contando l\'Asso come 1 è al massimo 11 (quindi tutte le mani morbide da Asso+2 ad Asso+9: esempio ufficiale Asso+8). Dopo una divisione: solo con 9, 10 o 11. Una sola carta in più.</li>' +
         '<li><strong>Divisione:</strong> solo due carte dello stesso rango (Re + Re sì; Re + Donna e 10 + Re no). Fino a 4 mani (tre divisioni). Assi divisi: una carta ciascuno e niente nuova divisione; Asso + 10 dopo la divisione vale 21 normale, pagato alla pari.</li>' +
         '<li><strong>Assicurazione:</strong> quando il banco mostra un Asso, massimo metà puntata, paga 2 a 1. Con le regole senza carta coperta si risolve dopo che il banco prende la seconda carta. Se hai blackjack puoi chiedere il pagamento alla pari subito. Sono quasi sempre sconsigliati: con 6 mazzi le carte da 10 sono circa 30,9% e servirebbe più di 1 su 3.</li>' +
-        '<li><strong>Resa:</strong> a Venezia non c\'è (il bottone non compare).</li>' +
+        (P.surrender ? '<li><strong>Resa (interruttore acceso):</strong> a Venezia la resa non esiste: serve per allenarti in casinò che la offrono. Si sceglie solo come prima mossa sulle prime due carte (mai dopo una divisione). Il banco prende comunque la seconda carta: se fa blackjack la resa non vale e perdi tutta la puntata, come nei casinò europei che la offrono; altrimenti perdi metà puntata.</li>' : '<li><strong>Resa:</strong> a Venezia non c\'è (il bottone non compare; puoi accendere l\'interruttore Resa per allenarti altrove).</li>') +
         '<li><strong>Al tavolo:</strong> chi gioca da solo deve puntare su almeno due caselle (qui giochi una casella per semplicità).</li>' +
         '</ul>' +
         '<h3>Fonte e assunzioni</h3>' +
         '<p>Regolamento ufficiale del Casinò di Venezia, pubblicato dal Comune di Venezia (manuale tecnico del Black Jack).</p>' +
         '<ul class="rules"><li><strong>Assunzione nostra:</strong> il regolamento non dice cosa succede a raddoppi e divisioni se il banco fa blackjack. Abbiamo scelto il caso peggiore, comune in Europa: <strong>perdi tutte le puntate</strong>. Se al tavolo fosse diverso, cambierebbero solo poche caselle (11 contro 10 e Asso, 8-8 e A-A contro 10 e Asso).</li>' +
+        (P.surrender ? '<li><strong>Resa (interruttore acceso):</strong> se il banco fa blackjack la resa non vale e perdi tutta la puntata, come nei casinò europei che la offrono.</li>' : '') +
         '<li>Le altre scelte di Venezia (regolamento e tavoli riservati) possono cambiare: controlla sempre il regolamento esposto al tavolo.</li></ul>';
     } else {
       h += '<ul class="rules">' +
@@ -335,21 +370,32 @@
         '<li><strong>Blackjack:</strong> paga 3 a 2.</li>' +
         '<li><strong>Raddoppio:</strong> su qualsiasi prima coppia di carte, anche dopo una divisione. Una sola carta in più.</li>' +
         '<li><strong>Divisione:</strong> carte dello stesso valore (anche Re + Donna), fino a 4 mani. Assi divisi: una carta ciascuno; 21 dopo la divisione paga alla pari.</li>' +
-        '<li><strong>Resa tardiva:</strong> solo come prima mossa, dopo il controllo del blackjack: perdi metà puntata.</li>' +
+        (P.surrender ? '<li><strong>Resa tardiva:</strong> solo come prima mossa, dopo il controllo del blackjack: perdi metà puntata.</li>' : '<li><strong>Resa:</strong> spenta (interruttore nelle opzioni).</li>') +
         '<li><strong>Assicurazione</strong> con Asso del banco (2 a 1, massimo metà puntata) e blackjack alla pari: sempre sconsigliati, salvo conteggio alto.</li>' +
         '</ul>' +
         '<h3>Fonte e assunzioni</h3>' +
         '<p>Sono le regole "americane" più diffuse nei casinò online e all\'estero: non quelle di un casinò preciso. Controlla sempre le regole del tavolo prima di giocare: piccole differenze cambiano la strategia.</p>';
     }
-    h += '<h3>Vantaggio del banco</h3><p>Giocando sempre la mossa giusta, il banco ha in media un vantaggio di circa <strong>' + e + '%</strong> sulle puntate iniziali: ' + fmtNum(TABLES[P.id].edge * 1000, 1) + ' € ogni 1.000 € puntati. Calcolato dal nostro motore sul valore atteso di ogni mano (6 mazzi, strategia per totale).</p>';
+    h += '<h3>Vantaggio del banco</h3><p>Giocando sempre la mossa giusta, ' + 'il banco ha in media un vantaggio di circa <strong>' + e + '%</strong> sulle puntate iniziali: ' + fmtNum(TABLES[P.tableKey].edge * 1000, 1) + ' € ogni 1.000 € puntati.' + ' Calcolato dal nostro motore sul valore atteso di ogni mano (6 mazzi, strategia per totale).</p>';
     h += '<h3>Soldi finti, scelte vere</h3><p>Qui si gioca con 1.000 € finti: serve a imparare le mosse. Nei casinò veri vale il Gioca sicuro (scheda Saldo): Telefono Verde Nazionale per le problematiche legate al gioco d\'azzardo, 800 558 822.</p>';
     $('rulesBody').innerHTML = h;
   }
 
   // ---------- schede e opzioni ----------
+  // Il tavolo è lo stesso nelle schede Gioca e Libero: si sposta nella scheda aperta.
+  function placeTable(name) {
+    const dst = name === 'libero' ? $('freeSlot') : name === 'gioca' ? $('tab-gioca') : null;
+    if (!dst || $('colMain').parentNode === dst) return;
+    dst.appendChild($('colMain')); dst.appendChild($('colSide'));
+  }
   function showTab(name) {
     TAB_NAMES.forEach(function (n) { $('tab-' + n).hidden = n !== name; });
     document.querySelectorAll('#tabs button').forEach(function (b) { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (name === 'gioca' || name === 'libero') {
+      tabMode = name; placeTable(name);
+      if (name === 'libero') { els.feedback.hidden = true; renderFreeTab(); }
+      render();
+    }
     if (name === 'saldo') renderStats();
     else if (name === 'tabella') renderStrat();
     else if (name === 'regole') renderRules();
@@ -364,6 +410,10 @@
     $('profilo').value = S.profile; $('optCsm').checked = S.csm; $('optProb').checked = S.showProb; $('optCount').checked = S.showCount;
     $('optDecks').value = String(S.decks); $('optReminder').checked = S.reminder;
     $('optCsmRow').hidden = P.id !== 'venezia'; $('optDecksRow').hidden = P.id !== 'online';
+    $('optResa').checked = !!S.resa[S.profile];
+    $('optResaNote').textContent = P.id === 'venezia'
+      ? 'Al Casinò di Venezia la resa non c\'è: accendila per allenarti in casinò che la offrono. Se il banco fa blackjack la resa non vale e perdi tutta la puntata.'
+      : 'Resa tardiva: solo come prima mossa, dopo il controllo del blackjack del banco.';
     $('optCsmNote').textContent = S.csm
       ? 'Ogni mano riparte da 6 mazzi completi: contare le carte non serve. È come ai tavoli normali del casinò.'
       : 'Sabot (tavoli riservati): 6 mazzi in scarpa, si rimescola a fine mano quando restano circa un mazzo e mezzo (taglio).';
@@ -372,6 +422,13 @@
     S.profile = $('profilo').value === 'online' ? 'online' : 'venezia'; save(); applySettingsUI();
     if (uiPhase === 'bet') render();
     else els.info.textContent = 'Le nuove regole valgono dalla prossima mano.';
+    if (!$('tab-tabella').hidden) renderStrat();
+    if (!$('tab-regole').hidden) renderRules();
+    if (!$('tab-esame').hidden) refreshExamIntro();
+  });
+  $('optResa').addEventListener('change', function () {
+    S.resa[S.profile] = $('optResa').checked; save(); applySettingsUI();
+    if (uiPhase === 'bet') render(); else els.info.textContent = 'La resa cambia dalla prossima mano.';
     if (!$('tab-tabella').hidden) renderStrat();
     if (!$('tab-regole').hidden) renderRules();
     if (!$('tab-esame').hidden) refreshExamIntro();

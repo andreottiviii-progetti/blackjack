@@ -21,7 +21,7 @@ function load() {
   const exportNames = ['TABLES', 'PROFILES', 'RANKS', 'SUITS', 'cardValue', 'handValue', 'isPair', 'bestMove', 'cellFor', 'isObvious', 'cellKey', 'newHand',
     'legalMoves', 'whyNot', 'newRound', 'answerInsurance', 'offersEvenMoney', 'canInsure', 'insuranceAmount', 'actHit', 'actStand', 'actDouble', 'actSplit', 'actSurrender',
     'dealerStep', 'finalize', 'recommend', 'playPerfect', 'buildDeck', 'shuffle', 'hiLo', 'trueCount', 'insuranceAdvice', 'dealerOutcomes', 'computeProbs', 'unseenCounts',
-    'explainMove', 'explainChoice', 'explainBody', 'whyWorse', 'insuranceExplain', 'allCells', 'pickCell', 'makeCards', 'examLegal', 'codeOf', 'fmtEur', 'fmtNum', 'curHand',
+    'explainMove', 'explainChoice', 'explainBody', 'whyWorse', 'makeProfile', 'TABLE_KEYS', 'decisionFeedback', 'outcomeQualityLine', 'newSession', 'sessionAddHand', 'sessionAddDecision', 'makeErrorEntry', 'sessionSummary', 'cellTitle', 'insuranceExplain', 'allCells', 'pickCell', 'makeCards', 'examLegal', 'codeOf', 'fmtEur', 'fmtNum', 'curHand',
     'doubleAllowedByRule', 'isNatural', 'ACTION_NAME', 'roundCards', 'dealerNeedsToPlay', 'evOfCell'];
   vm.runInContext(TABLES_SRC + '\n' + CORE_SRC + '\nglobalThis.API = {' + exportNames.join(',') + '};', ctx);
   return ctx.API;

@@ -35,6 +35,7 @@
 
   <nav class="tabs" id="tabs" aria-label="Sezioni">
     <button type="button" data-tab="gioca" aria-current="page">Gioca</button>
+    <button type="button" data-tab="libero">Libero</button>
     <button type="button" data-tab="saldo">Saldo</button>
     <button type="button" data-tab="esame">Esame</button>
     <button type="button" data-tab="tabella">Tabella</button>
@@ -57,11 +58,15 @@
           <select id="optDecks"><option value="6">6 mazzi</option><option value="8">8 mazzi</option></select>
         </div>
         <label class="row"><input type="checkbox" id="optProb" checked> Mostra le probabilità</label>
+        <div id="optResaRow">
+          <label class="row"><input type="checkbox" id="optResa"> Resa (arrendersi perdendo metà puntata)</label>
+          <p class="muted small" id="optResaNote"></p>
+        </div>
         <label class="row" id="optCountRow"><input type="checkbox" id="optCount"> Mostra il conteggio delle carte (Hi-Lo)</label>
       </div>
     </details>
 
-    <div class="col-main">
+    <div class="col-main" id="colMain">
       <div class="felt">
         <section class="area" id="dealerArea" aria-label="Banco">
           <div class="area-head"><span class="area-title">Banco</span><span class="total" id="dealerTotal"></span></div>
@@ -111,7 +116,7 @@
       <button class="btn wide" id="btnNext" type="button" hidden style="width:100%;margin-top:12px">Prossima mano</button>
     </div>
 
-    <div class="col-side">
+    <div class="col-side" id="colSide">
       <div class="box" id="feedback" hidden aria-live="polite"></div>
       <div class="box" id="outcome" hidden aria-live="polite"></div>
       <details class="box prob" id="probPanel" hidden>
@@ -120,6 +125,23 @@
       </details>
       <div class="box" id="countBox" hidden></div>
       <div class="deckinfo" id="deckInfo"></div>
+    </div>
+  </section>
+
+  <!-- ============ LIBERO ============ -->
+  <section class="tab" id="tab-libero" aria-label="Gioco libero" hidden>
+    <div id="freeBar">
+      <p class="muted small" id="freeIntro">Gioco libero: nessun commento sulle mosse. Le tue scelte vengono registrate e le trovi nel riepilogo a fine sessione. Le opzioni del tavolo sono nella scheda Gioca.</p>
+      <div class="betline">
+        <span class="small" id="freeLine">Sessione: 0 mani · saldo sessione 0 €</span>
+        <button class="btn small ghost" id="btnEndSession" type="button">Fine sessione</button>
+      </div>
+      <p class="hint" id="freeHint" aria-live="polite"></p>
+    </div>
+    <div id="freeSlot"></div>
+    <div id="freeSummary" hidden>
+      <div class="box" id="freeSummaryBody"></div>
+      <button class="btn wide hit" id="btnNewSession" type="button" style="width:100%;margin-top:12px">Nuova sessione</button>
     </div>
   </section>
 

@@ -146,13 +146,13 @@
   /* ---------- schede ---------- */
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
     background: var(--solid); border-top: 2px solid var(--panel-border);
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .tabs button {
     min-height: var(--tabs-h); padding: 4px 1px; border: none; background: transparent; color: var(--ink-soft);
-    font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; border-top: 4px solid transparent; letter-spacing: -0.2px;
+    font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; border-top: 4px solid transparent; letter-spacing: -0.2px;
   }
   .tabs button[aria-current="page"] { color: var(--ink); border-top-color: var(--active-border); background: var(--panel); font-weight: 800; }
   .tab { margin-top: 12px; }
@@ -335,20 +335,24 @@
     .top { grid-template-columns: auto 1fr auto auto; grid-template-areas: "title . rules bank"; gap: 10px 20px; }
     .top h1 { font-size: 22px; }
     .ctl select { flex: 0 0 auto; }
-    .tabs { position: static; grid-template-columns: repeat(6, auto); justify-content: start; background: transparent; border: none; border-bottom: 2px solid var(--panel-border); margin-top: 12px; padding: 0; }
+    .tabs { position: static; grid-template-columns: repeat(7, auto); justify-content: start; background: transparent; border: none; border-bottom: 2px solid var(--panel-border); margin-top: 12px; padding: 0; }
     .tabs button { min-height: 52px; padding: 4px 22px; border-top: none; border-bottom: 4px solid transparent; font-size: 17px; }
     .tabs button[aria-current="page"] { border-bottom-color: var(--active-border); }
     .card.big { --cw: 100px; }
-    #tab-gioca { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 0 20px; align-items: start; }
+    #tab-gioca, #freeSlot { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 0 20px; align-items: start; }
     #tab-gioca > .opts { grid-column: 1 / -1; }
     #tab-gioca .col-main > .box:first-child, #tab-gioca .col-main > .panel:first-child { margin-top: 12px; }
-    #tab-gioca .col-side > *:first-child { margin-top: 0; }
+    #tab-gioca .col-side > *:first-child, #freeSlot .col-side > *:first-child { margin-top: 0; }
     .app { --cw: 64px; }
     .hands.multi { --cw: 48px; }
     .cell { min-height: 46px; }
     .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .tab > .narrow { max-width: 640px; }
   }
+
+  details.sum { border: 2px solid var(--panel-border); border-radius: 10px; margin-top: 8px; background: var(--panel); }
+  details.sum > summary { cursor: pointer; min-height: 48px; padding: 10px 12px; font-weight: 600; display: flex; align-items: center; }
+  details.sum > p { margin: 0; padding: 0 12px 12px; }
 </style>
 </head>
 <body>
@@ -371,6 +375,7 @@
 
   <nav class="tabs" id="tabs" aria-label="Sezioni">
     <button type="button" data-tab="gioca" aria-current="page">Gioca</button>
+    <button type="button" data-tab="libero">Libero</button>
     <button type="button" data-tab="saldo">Saldo</button>
     <button type="button" data-tab="esame">Esame</button>
     <button type="button" data-tab="tabella">Tabella</button>
@@ -393,11 +398,15 @@
           <select id="optDecks"><option value="6">6 mazzi</option><option value="8">8 mazzi</option></select>
         </div>
         <label class="row"><input type="checkbox" id="optProb" checked> Mostra le probabilità</label>
+        <div id="optResaRow">
+          <label class="row"><input type="checkbox" id="optResa"> Resa (arrendersi perdendo metà puntata)</label>
+          <p class="muted small" id="optResaNote"></p>
+        </div>
         <label class="row" id="optCountRow"><input type="checkbox" id="optCount"> Mostra il conteggio delle carte (Hi-Lo)</label>
       </div>
     </details>
 
-    <div class="col-main">
+    <div class="col-main" id="colMain">
       <div class="felt">
         <section class="area" id="dealerArea" aria-label="Banco">
           <div class="area-head"><span class="area-title">Banco</span><span class="total" id="dealerTotal"></span></div>
@@ -447,7 +456,7 @@
       <button class="btn wide" id="btnNext" type="button" hidden style="width:100%;margin-top:12px">Prossima mano</button>
     </div>
 
-    <div class="col-side">
+    <div class="col-side" id="colSide">
       <div class="box" id="feedback" hidden aria-live="polite"></div>
       <div class="box" id="outcome" hidden aria-live="polite"></div>
       <details class="box prob" id="probPanel" hidden>
@@ -456,6 +465,23 @@
       </details>
       <div class="box" id="countBox" hidden></div>
       <div class="deckinfo" id="deckInfo"></div>
+    </div>
+  </section>
+
+  <!-- ============ LIBERO ============ -->
+  <section class="tab" id="tab-libero" aria-label="Gioco libero" hidden>
+    <div id="freeBar">
+      <p class="muted small" id="freeIntro">Gioco libero: nessun commento sulle mosse. Le tue scelte vengono registrate e le trovi nel riepilogo a fine sessione. Le opzioni del tavolo sono nella scheda Gioca.</p>
+      <div class="betline">
+        <span class="small" id="freeLine">Sessione: 0 mani · saldo sessione 0 €</span>
+        <button class="btn small ghost" id="btnEndSession" type="button">Fine sessione</button>
+      </div>
+      <p class="hint" id="freeHint" aria-live="polite"></p>
+    </div>
+    <div id="freeSlot"></div>
+    <div id="freeSummary" hidden>
+      <div class="box" id="freeSummaryBody"></div>
+      <button class="btn wide hit" id="btnNewSession" type="button" style="width:100%;margin-top:12px">Nuova sessione</button>
     </div>
   </section>
 
@@ -603,7 +629,7 @@
 // Generato da tools/genera-tabelle.js (motore di calcolo: tools/engine.js). Non modificare a mano.
 // Codici: C carta, S stai, R raddoppia, D dividi, A arrenditi; "R/C" = raddoppia, se non puoi carta. Colonne: banco 2..10, Asso.
 // ev: [stai, carta, raddoppia, dividi, arrenditi] in euro ogni 100 puntati. edge: vantaggio del banco giocando perfetto.
-const TABLES = {"venezia":{"edge":0.005199,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","C","C"],"16":["S","S","S","S","S","C","C","C","C","C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","C","C"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","C"]}},"ev":{"hard":{"4":[[null,-11.42,-58.42,null,null],[null,-8.19,-50.28,null,null],[null,-4.64,-41.45,null,null],[null,-0.53,-31.65,null,null],[null,1.49,-29.7,null,null],[null,-8.98,-95.06,null,null],[null,-15.74,-102.32,null,null],[null,-23.84,-108.21,null,null],[null,-34.28,-115.57,null,null],[null,-48.59,-154.13,null,null]],"5":[[null,-12.81,-58.41,null,null],[null,-9.52,-50.22,null,null],[null,-5.76,-40.98,null,null],[null,-1.71,-31.56,null,null],[null,0.26,-29.63,null,null],[null,-12.02,-95,null,null],[null,-18.76,-102.25,null,null],[null,-26.62,-108.5,null,null],[null,-36.62,-115.55,null,null],[null,-50.41,-154.1,null,null]],"6":[[null,-14.17,-56.19,null,null],[null,-10.68,-47.69,null,null],[null,-6.95,-38.88,null,null],[null,-2.82,-29.61,null,null],[null,-0.8,-26.99,null,null],[null,-15.47,-89.17,null,null],[null,-22.04,-100.54,null,null],[null,-29.51,-106.61,null,null],[null,-39.05,-113.8,null,null],[null,-52.36,-152.13,null,null]],"7":[[null,-10.91,-43.13,null,null],[null,-7.55,-35.24,null,null],[null,-3.8,-26.66,null,null],[null,0.2,-18.21,null,null],[null,3.56,-12.42,null,null],[null,-6.88,-58.35,null,null],[null,-21.29,-84.89,null,null],[null,-28.7,-95.58,null,null],[null,-37.33,-103.45,null,null],[null,-52.7,-140.16,null,null]],"8":[[null,-2.07,-19.77,null,null],[null,1,-12.74,null,null],[null,4.58,-5.08,null,null],[null,8.06,2.43,null,null],[null,12.07,9.93,null,null],[null,8.44,-17.86,null,null],[null,-5.93,-44.87,null,null],[null,-21.16,-71.78,null,null],[null,-30.85,-84.56,null,null],[null,-44.91,-118.09,null,null]],"9":[[null,7.68,6.97,null,null],[null,10.62,13.16,null,null],[null,13.68,19.8,null,null],[null,16.8,26.32,null,null],[null,20.23,32.97,null,null],[null,17.62,11.61,null,null],[null,10.15,-1.94,null,null],[null,-5.2,-29.86,null,null],[null,-21.84,-58.5,null,null],[null,-35.73,-91.91,null,null]],"10":[[null,18.71,36.9,null,null],[null,21.16,42.1,null,null],[null,23.74,47.47,null,null],[null,26.46,52.91,null,null],[null,29.27,58.54,null,null],[null,26.04,40.08,null,null],[null,20.06,29.14,null,null],[null,11.78,14.85,null,null],[null,-5.36,-16.17,null,null],[null,-25.5,-62.95,null,null]],"11":[[null,24.29,48.03,null,null],[null,26.48,52.74,null,null],[null,28.9,57.81,null,null],[null,31.45,62.9,null,null],[null,33.75,67.5,null,null],[null,29.28,46.44,null,null],[null,22.95,34.9,null,null],[null,15.72,22.69,null,null],[null,3.22,0.94,null,null],[null,-20.97,-53.83,null,null]],"12":[[-29.3,-25.34,null,null,null],[-25.23,-23.38,null,null,null],[-20.84,-21.26,null,null,null],[-16.3,-19.15,null,null,null],[-15.33,-17.15,null,null,null],[-47.67,-21.52,null,null,null],[-51.28,-27.47,null,null,null],[-54.22,-34.35,null,null,null],[-57.62,-42.6,null,null,null],[-77.03,-55.09,null,null,null]],"13":[[-29.27,-30.8,null,null,null],[-25.17,-29.15,null,null,null],[-20.7,-27.39,null,null,null],[-16.27,-25.67,null,null,null],[-15.35,-23.77,null,null,null],[-47.68,-27.22,null,null,null],[-51.29,-32.74,null,null,null],[-54.31,-38.53,null,null,null],[-57.62,-46.73,null,null,null],[-76.99,-58.32,null,null,null]],"14":[[-29.29,-36.26,null,null,null],[-25.11,-34.96,null,null,null],[-20.75,-33.57,null,null,null],[-16.27,-32.17,null,null,null],[-15.37,-30.35,null,null,null],[-47.66,-32.54,null,null,null],[-51.35,-37.04,null,null,null],[-54.27,-42.92,null,null,null],[-57.64,-50.52,null,null,null],[-77,-61.28,null,null,null]],"15":[[-29.15,-41.82,null,null,null],[-25.1,-40.86,null,null,null],[-20.75,-39.81,null,null,null],[-16.33,-38.77,null,null,null],[-15.42,-37,null,null,null],[-47.77,-36.85,null,null,null],[-51.37,-41.63,null,null,null],[-54.29,-47.16,null,null,null],[-57.59,-54.19,null,null,null],[-76.97,-64.12,null,null,null]],"16":[[-29.25,-46.96,null,null,null],[-25.21,-46.31,null,null,null],[-20.8,-45.57,null,null,null],[-16.41,-44.88,null,null,null],[-15.7,-42.57,null,null,null],[-47.8,-40.93,null,null,null],[-51.37,-45.36,null,null,null],[-54.35,-50.48,null,null,null],[-57.65,-57.08,null,null,null],[-76.88,-66.42,null,null,null]],"17":[[-15.28,-53.61,null,null,null],[-11.73,-53.23,null,null,null],[-7.83,-52.82,null,null,null],[-4.45,-51.79,null,null,null],[0.87,-50.42,null,null,null],[-10.95,-47.86,null,null,null],[-38.52,-50.15,null,null,null],[-42.27,-54.98,null,null,null],[-46.36,-61.27,null,null,null],[-63.79,-69.28,null,null,null]],"18":[[12.16,-62.4,null,null,null],[14.82,-62.22,null,null,null],[17.45,-61.41,null,null,null],[20.05,-61.13,null,null,null],[28.15,-60.38,null,null,null],[39.75,-58.73,null,null,null],[10.39,-58.72,null,null,null],[-18.56,-61.33,null,null,null],[-23.91,-67.16,null,null,null],[-37.52,-74.17,null,null,null]],"19":[[38.67,-73.23,null,null,null],[40.15,-72.56,null,null,null],[42.05,-72.45,null,null,null],[44.11,-72.33,null,null,null],[49.45,-71.99,null,null,null],[61.49,-71.27,null,null,null],[59.12,-71.1,null,null,null],[28.36,-71.3,null,null,null],[-1.38,-74.8,null,null,null],[-11.2,-81.11,null,null,null]],"20":[[63.83,-85.39,null,null,null],[64.82,-85.36,null,null,null],[65.89,-85.34,null,null,null],[67.11,-85.31,null,null,null],[70.32,-85.22,null,null,null],[77.19,-85.04,null,null,null],[79.06,-85.01,null,null,null],[75.59,-84.94,null,null,null],[43.8,-85.95,null,null,null],[15.11,-90.05,null,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,null],[-24.9,10.49,0.22,null,null],[-20.54,12.98,7.12,null,null],[-16.11,16.11,13.99,null,null],[-14.52,18.89,19.08,null,null],[-47.25,16.34,-17.89,null,null],[-50.91,9.39,-31.26,null,null],[-53.9,-0.08,-45.21,null,null],[-57.23,-13.27,-61.28,null,null],[-77.1,-32.49,-104.82,null,null]],"13":[[-29.08,4.76,-6.42,null,null],[-25.02,7.49,0,null,null],[-20.63,10.47,6.84,null,null],[-15.97,13.79,13.93,null,null],[-14.69,16.38,18.83,null,null],[-47.39,11.96,-18.17,null,null],[-51.04,5.16,-31.56,null,null],[-54,-3.42,-44.48,null,null],[-57.51,-16.88,-61.99,null,null],[-77.08,-35.05,-104.8,null,null]],"14":[[-29.07,2.32,-6.49,null,null],[-24.99,5.14,-0.15,null,null],[-20.4,8.31,6.88,null,null],[-15.93,11.62,13.81,null,null],[-14.65,14.12,18.7,null,null],[-47.36,7.55,-18.42,null,null],[-51,1.58,-30.63,null,null],[-54.15,-7.32,-44.83,null,null],[-57.5,-20.14,-62.05,null,null],[-77.07,-37.6,-104.86,null,null]],"15":[[-29.04,-0.06,-6.89,null,null],[-24.76,2.93,-0.36,null,null],[-20.36,6.11,6.54,null,null],[-15.89,9.52,13.49,null,null],[-14.62,11.94,18.39,null,null],[-47.32,3.55,-17.89,null,null],[-51.15,-2.89,-31.53,null,null],[-54.14,-11.25,-45.26,null,null],[-57.49,-23.44,-62.31,null,null],[-77.05,-40.24,-105.15,null,null]],"16":[[-28.81,-2.17,-7.16,null,null],[-24.72,0.8,-0.78,null,null],[-20.32,4.08,6.14,null,null],[-15.85,7.58,13.13,null,null],[-14.58,10.29,18.83,null,null],[-47.47,-0.9,-18.58,null,null],[-51.14,-7.01,-31.79,null,null],[-54.13,-15.18,-45.72,null,null],[-57.48,-26.86,-62.88,null,null],[-77.03,-42.87,-105.54,null,null]],"17":[[-14.93,0.13,-0.29,null,null],[-11.32,3.05,5.87,null,null],[-7.34,6.3,12.6,null,null],[-3.71,9.98,19.96,null,null],[1.24,13.09,26.17,null,null],[-10.43,5.48,-0.83,null,null],[-38.29,-7.22,-25.26,null,null],[-42.12,-14.74,-39.4,null,null],[-46.34,-25.52,-57.09,null,null],[-64.13,-43.58,-99.14,null,null]],"18":[[12.44,6.34,12.13,null,null],[15.14,9.06,17.9,null,null],[18.07,12.48,24.96,null,null],[20.36,15.24,30.47,null,null],[28.1,19.23,38.46,null,null],[40.16,17.27,22.53,null,null],[10.79,4.12,-2.77,null,null],[-18.31,-9.95,-28.77,null,null],[-24.1,-20.72,-46.83,null,null],[-38.02,-37.6,-87.27,null,null]],"19":[[38.91,12.31,24.07,null,null],[40.69,15.24,30.26,null,null],[42.27,17.73,35.46,null,null],[44.33,20.66,41.32,null,null],[49.43,24.04,48.08,null,null],[61.56,22.17,32.09,null,null],[59.6,15.43,19.59,null,null],[28.74,0.76,-7.19,null,null],[-1.6,-15.64,-36.82,null,null],[-11.81,-31.58,-75.46,null,null]],"20":[[64.28,18.31,36.11,null,null],[64.96,20.39,40.54,null,null],[66.02,22.98,45.96,null,null],[67.24,25.73,51.46,null,null],[70.29,28.65,57.29,null,null],[77.31,25.49,38.54,null,null],[79.08,19.45,27.83,null,null],[75.94,11.42,13.96,null,null],[43.88,-5.36,-16.42,null,null],[14.39,-25.69,-63.82,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[null,-11.42,-58.42,-8.09,null],[null,-8.19,-50.28,-1.12,null],[null,-4.64,-41.45,6.97,null],[null,-0.53,-31.65,17.27,null],[null,1.49,-29.7,23.65,null],[null,-8.98,-95.06,0.78,null],[null,-15.74,-102.32,-17.47,null],[null,-23.84,-108.21,-36.51,null],[null,-34.28,-115.57,-59.87,null],[null,-48.59,-154.13,-90.35,null]],"3":[[null,-14.18,-56.23,-13.27,null],[null,-10.83,-48.09,-5.1,null],[null,-6.83,-38.54,4.85,null],[null,-2.82,-29.58,14.75,null],[null,-0.8,-26.98,20.81,null],[null,-15.48,-89.18,-5.28,null],[null,-21.98,-100.19,-23.01,null],[null,-29.58,-106.92,-41.35,null],[null,-39.03,-113.8,-64.17,null],[null,-52.36,-152.14,-93.73,null]],"4":[[null,-2.01,-20,-16.35,null],[null,1.11,-12.73,-8.08,null],[null,4.79,-4.92,0.69,null],[null,8.33,2.71,10.05,null],[null,12.47,10.44,15.45,null],[null,8.72,-17.4,-13.57,null],[null,-5.91,-45.07,-29,null],[null,-21.09,-71.85,-46.8,null],[null,-30.71,-84.48,-68.83,null],[null,-44.76,-118.05,-97.43,null]],"5":[[null,18.87,37.23,-18.79,null],[null,21.31,42.41,-10.84,null],[null,24.01,48.02,-2,null],[null,26.94,53.89,7.1,null],[null,29.92,59.84,12.24,null],[null,26.06,40.43,-20.13,null],[null,20.03,29.39,-35.51,null],[null,11.77,15.03,-52.88,null],[null,-5.28,-16.02,-73.96,null],[null,-25.44,-62.71,-101.41,null]],"6":[[-28.77,-25.38,null,-19.8,null],[-24.62,-23.33,null,-10.68,null],[-20.19,-21.11,null,-0.83,null],[-15.73,-18.99,null,9.17,null],[-15.42,-17.49,null,13.52,null],[-47.84,-22.06,null,-25.27,null],[-51.5,-27.9,null,-40,null],[-54.48,-34.67,null,-56.86,null],[-57.9,-42.92,null,-77.56,null],[-76.62,-55.52,null,-104.4,null]],"7":[[-28.86,-36.91,null,-12.02,null],[-24.72,-35.52,null,-3.58,null],[-20.32,-34.1,null,5.82,null],[-16.51,-33.05,null,14.13,null],[-15.57,-31.22,null,23.16,null],[-47.98,-33.23,null,-4.99,null],[-51.62,-37.79,null,-39.14,null],[-54.65,-43.8,null,-55.59,null],[-57.23,-51.47,null,-74.33,null],[-76.75,-61.94,null,-104.68,null]],"8":[[-28.96,-46.83,null,8.16,null],[-24.85,-46.15,null,15.38,null],[-21.11,-45.66,null,22.45,null],[-16.68,-44.97,null,30.44,null],[-15.7,-42.57,null,40.78,null],[-48.09,-40.92,null,32.2,null],[-51.79,-45.38,null,-2.84,null],[-53.98,-50.59,null,-39.17,null],[-57.35,-57.13,null,-61.08,null],[-76.88,-66.42,null,-88.69,null]],"9":[[12.47,-62.32,null,19.69,null],[14.51,-62.28,null,25.14,null],[17.45,-61.41,null,32.05,null],[20.05,-61.13,null,39.33,null],[28.12,-60.38,null,46.47,null],[39.93,-58.71,null,36.93,null],[9.91,-58.74,null,23.24,null],[-18.57,-61.35,null,-8.14,null],[-23.59,-67.18,null,-43.27,null],[-37.52,-74.19,null,-70.56,null]],"10":[[63.83,-85.39,null,35.54,null],[64.82,-85.36,null,40.28,null],[65.89,-85.34,null,45.37,null],[67.11,-85.31,null,50.84,null],[70.32,-85.22,null,56.63,null],[77.19,-85.04,null,50.92,null],[79.06,-85.01,null,39.04,null],[75.59,-84.94,null,22.69,null],[43.8,-85.95,null,-10.76,null],[15.11,-90.05,null,-50.39,null]],"11":[[-28.94,8.36,-6.18,48.43,null],[-24.9,10.49,0.22,53.08,null],[-20.54,12.98,7.12,58.11,null],[-16.11,16.11,13.99,63.16,null],[-14.52,18.89,19.08,68.08,null],[-47.25,16.34,-17.89,47.41,null],[-50.91,9.39,-31.26,35.95,null],[-53.9,-0.08,-45.21,23.76,null],[-57.23,-13.27,-61.28,2.82,null],[-77.1,-32.49,-104.82,-53.72,null]]}}},"online":{"edge":0.003301,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","A/C","C"],"16":["S","S","S","S","S","C","C","A/C","A/C","A/C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","D","D"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","D"]}},"ev":{"hard":{"4":[[-29.21,-11.42,-58.42,null,-50],[-25.14,-8.19,-50.28,null,-50],[-20.72,-4.64,-41.45,null,-50],[-15.82,-0.53,-31.65,null,-50],[-14.85,1.49,-29.7,null,-50],[-47.53,-8.98,-95.06,null,-50],[-51.16,-15.74,-102.32,null,-50],[-54.11,-23.84,-108.21,null,-50],[-54.23,-28.75,-108.46,null,-50],[-66.73,-25.41,-133.46,null,-50]],"5":[[-29.2,-12.81,-58.41,null,-50],[-25.11,-9.52,-50.22,null,-50],[-20.49,-5.76,-40.98,null,-50],[-15.78,-1.71,-31.56,null,-50],[-14.81,0.26,-29.63,null,-50],[-47.5,-12.02,-95,null,-50],[-51.13,-18.76,-102.25,null,-50],[-54.25,-26.62,-108.5,null,-50],[-54.22,-31.28,-108.44,null,-50],[-66.7,-28.06,-133.41,null,-50]],"6":[[-29.17,-14.17,-56.19,null,-50],[-24.88,-10.68,-47.69,null,-50],[-20.45,-6.95,-38.88,null,-50],[-15.74,-2.82,-29.61,null,-50],[-14.78,-0.8,-26.99,null,-50],[-47.47,-15.47,-89.17,null,-50],[-51.27,-22.04,-100.54,null,-50],[-54.24,-29.51,-106.61,null,-50],[-54.21,-33.92,-106.54,null,-50],[-66.68,-30.88,-130.56,null,-50]],"7":[[-29.06,-10.91,-43.13,null,-50],[-24.84,-7.55,-35.24,null,-50],[-20.31,-3.8,-26.66,null,-50],[-15.7,0.2,-18.21,null,-50],[-14.74,3.56,-12.42,null,-50],[-47.52,-6.88,-58.35,null,-50],[-51.25,-21.29,-84.89,null,-50],[-54.31,-28.7,-95.58,null,-50],[-54.2,-32.05,-95.32,null,-50],[-66.65,-31.37,-113.19,null,-50]],"8":[[-28.96,-2.07,-19.77,null,-50],[-24.85,1,-12.74,null,-50],[-20.31,4.58,-5.08,null,-50],[-15.72,8.06,2.43,null,-50],[-14.92,12.07,9.93,null,-50],[-47.63,8.44,-17.86,null,-50],[-51.28,-5.93,-44.87,null,-50],[-54.33,-21.16,-71.78,null,-50],[-54.24,-25.03,-74.83,null,-50],[-66.51,-20.08,-81.17,null,-50]],"9":[[-28.97,7.68,6.97,null,-50],[-24.78,10.62,13.16,null,-50],[-20.29,13.68,19.8,null,-50],[-15.84,16.8,26.32,null,-50],[-14.99,20.23,32.97,null,-50],[-47.65,17.62,11.61,null,-50],[-51.35,10.15,-1.94,null,-50],[-54.39,-5.2,-29.86,null,-50],[-54.13,-15.26,-46.58,null,-50],[-66.49,-6.77,-43.2,null,-50]],"10":[[-29.02,18.71,36.9,null,-50],[-24.84,21.16,42.1,null,-50],[-20.46,23.74,47.47,null,-50],[-16.02,26.46,52.91,null,-50],[-15.17,29.27,58.54,null,-50],[-47.72,26.04,40.08,null,-50],[-51.42,20.06,29.14,null,-50],[-54.33,11.78,14.85,null,-50],[-54.06,2.61,-0.69,null,-50],[-66.47,8.07,-1.18,null,-50]],"11":[[-28.98,24.29,48.03,null,-50],[-24.9,26.48,52.74,null,-50],[-20.52,28.9,57.81,null,-50],[-16.07,31.45,62.9,null,-50],[-15.19,33.75,67.5,null,-50],[-47.79,29.28,46.44,null,-50],[-51.38,22.95,34.9,null,-50],[-54.31,15.72,22.69,null,-50],[-54.05,11.91,17.86,null,-50],[-66.5,14.65,12.05,null,-50]],"12":[[-29.3,-25.34,-50.68,null,-50],[-25.23,-23.38,-46.75,null,-50],[-20.84,-21.26,-42.52,null,-50],[-16.3,-19.15,-38.3,null,-50],[-15.33,-17.15,-34.3,null,-50],[-47.67,-21.52,-51.19,null,-50],[-51.28,-27.47,-62.37,null,-50],[-54.22,-34.35,-74.52,null,-50],[-54.05,-37.76,-79.17,null,-50],[-66.76,-35.02,-82.76,null,-50]],"13":[[-29.27,-30.8,-61.6,null,-50],[-25.17,-29.15,-58.3,null,-50],[-20.7,-27.39,-54.77,null,-50],[-16.27,-25.67,-51.33,null,-50],[-15.35,-23.77,-47.53,null,-50],[-47.68,-27.22,-59.44,null,-50],[-51.29,-32.74,-70.04,null,-50],[-54.31,-38.53,-80.47,null,-50],[-54.05,-42.24,-86.3,null,-50],[-66.71,-39.69,-87.92,null,-50]],"14":[[-29.29,-36.26,-72.52,null,-50],[-25.11,-34.96,-69.91,null,-50],[-20.75,-33.57,-67.15,null,-50],[-16.27,-32.17,-64.34,null,-50],[-15.37,-30.35,-60.69,null,-50],[-47.66,-32.54,-67.72,null,-50],[-51.35,-37.04,-76.44,null,-50],[-54.27,-42.92,-87.46,null,-50],[-54.07,-46.35,-93.31,null,-50],[-66.73,-44,-93.08,null,-50]],"15":[[-29.15,-41.82,-83.65,null,-50],[-25.1,-40.86,-81.73,null,-50],[-20.75,-39.81,-79.62,null,-50],[-16.33,-38.77,-77.54,null,-50],[-15.42,-37,-74,null,-50],[-47.77,-36.85,-74.69,null,-50],[-51.37,-41.63,-84.14,null,-50],[-54.29,-47.16,-94.84,null,-50],[-54.02,-50.33,-100.68,null,-50],[-66.69,-48.11,-98.43,null,-50]],"16":[[-29.25,-46.96,-93.93,null,-50],[-25.21,-46.31,-92.63,null,-50],[-20.8,-45.57,-91.14,null,-50],[-16.41,-44.88,-89.76,null,-50],[-15.7,-42.57,-85.14,null,-50],[-47.8,-40.93,-81.86,null,-50],[-51.37,-45.36,-90.72,null,-50],[-54.35,-50.48,-100.97,null,-50],[-54.08,-53.47,-106.94,null,-50],[-66.58,-51.47,-102.94,null,-50]],"17":[[-15.28,-53.61,-107.22,null,-50],[-11.73,-53.23,-106.46,null,-50],[-7.83,-52.82,-105.64,null,-50],[-4.45,-51.79,-103.58,null,-50],[0.87,-50.42,-100.84,null,-50],[-10.95,-47.86,-95.72,null,-50],[-38.52,-50.15,-100.29,null,-50],[-42.27,-54.98,-109.96,null,-50],[-41.85,-58,-116.01,null,-50],[-47.67,-55.59,-111.19,null,-50]],"18":[[12.16,-62.4,-124.8,null,-50],[14.82,-62.22,-124.43,null,-50],[17.45,-61.41,-122.82,null,-50],[20.05,-61.13,-122.25,null,-50],[28.15,-60.38,-120.76,null,-50],[39.75,-58.73,-117.45,null,-50],[10.39,-58.72,-117.44,null,-50],[-18.56,-61.33,-122.66,null,-50],[-17.5,-64.39,-128.78,null,-50],[-9.78,-62.7,-125.4,null,-50]],"19":[[38.67,-73.23,-146.47,null,-50],[40.15,-72.56,-145.11,null,-50],[42.05,-72.45,-144.9,null,-50],[44.11,-72.33,-144.65,null,-50],[49.45,-71.99,-143.99,null,-50],[61.49,-71.27,-142.55,null,-50],[59.12,-71.1,-142.2,null,-50],[28.36,-71.3,-142.6,null,-50],[6.92,-72.67,-145.35,null,-50],[28.22,-72.72,-145.45,null,-50]],"20":[[63.83,-85.39,-170.77,null,-50],[64.82,-85.36,-170.72,null,-50],[65.89,-85.34,-170.67,null,-50],[67.11,-85.31,-170.62,null,-50],[70.32,-85.22,-170.44,null,-50],[77.19,-85.04,-170.09,null,-50],[79.06,-85.01,-170.02,null,-50],[75.59,-84.94,-169.88,null,-50],[55.91,-84.76,-169.53,null,-50],[65.44,-85.69,-171.39,null,-50]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,-50],[-24.9,10.49,0.22,null,-50],[-20.54,12.98,7.12,null,-50],[-16.11,16.11,13.99,null,-50],[-14.52,18.89,19.08,null,-50],[-47.25,16.34,-17.89,null,-50],[-50.91,9.39,-31.26,null,-50],[-53.9,-0.08,-45.21,null,-50],[-53.95,-6.62,-50.65,null,-50],[-66.78,-2.06,-61.92,null,-50]],"13":[[-29.08,4.76,-6.42,null,-50],[-25.02,7.49,0,null,-50],[-20.63,10.47,6.84,null,-50],[-15.97,13.79,13.93,null,-50],[-14.69,16.38,18.83,null,-50],[-47.39,11.96,-18.17,null,-50],[-51.04,5.16,-31.56,null,-50],[-54,-3.42,-44.48,null,-50],[-54.09,-10.19,-50.89,null,-50],[-66.75,-5.78,-61.9,null,-50]],"14":[[-29.07,2.32,-6.49,null,-50],[-24.99,5.14,-0.15,null,-50],[-20.4,8.31,6.88,null,-50],[-15.93,11.62,13.81,null,-50],[-14.65,14.12,18.7,null,-50],[-47.36,7.55,-18.42,null,-50],[-51,1.58,-30.63,null,-50],[-54.15,-7.32,-44.83,null,-50],[-54.08,-13.72,-50.95,null,-50],[-66.73,-9.48,-61.98,null,-50]],"15":[[-29.04,-0.06,-6.89,null,-50],[-24.76,2.93,-0.36,null,-50],[-20.36,6.11,6.54,null,-50],[-15.89,9.52,13.49,null,-50],[-14.62,11.94,18.39,null,-50],[-47.32,3.55,-17.89,null,-50],[-51.15,-2.89,-31.53,null,-50],[-54.14,-11.25,-45.26,null,-50],[-54.07,-17.28,-51.24,null,-50],[-66.7,-13.3,-62.4,null,-50]],"16":[[-28.81,-2.17,-7.16,null,-50],[-24.72,0.8,-0.78,null,-50],[-20.32,4.08,6.14,null,-50],[-15.85,7.58,13.13,null,-50],[-14.58,10.29,18.83,null,-50],[-47.47,-0.9,-18.58,null,-50],[-51.14,-7.01,-31.79,null,-50],[-54.13,-15.18,-45.72,null,-50],[-54.06,-20.97,-51.86,null,-50],[-66.67,-17.12,-62.97,null,-50]],"17":[[-14.93,0.13,-0.29,null,-50],[-11.32,3.05,5.87,null,-50],[-7.34,6.3,12.6,null,-50],[-3.71,9.98,19.96,null,-50],[1.24,13.09,26.17,null,-50],[-10.43,5.48,-0.83,null,-50],[-38.29,-7.22,-25.26,null,-50],[-42.12,-14.74,-39.4,null,-50],[-42.03,-19.53,-45.6,null,-50],[-47.97,-18.15,-53.68,null,-50]],"18":[[12.44,6.34,12.13,null,-50],[15.14,9.06,17.9,null,-50],[18.07,12.48,24.96,null,-50],[20.36,15.24,30.47,null,-50],[28.1,19.23,38.46,null,-50],[40.16,17.27,22.53,null,-50],[10.79,4.12,-2.77,null,-50],[-18.31,-9.95,-28.77,null,-50],[-18,-14.35,-34.51,null,-50],[-10.08,-9.47,-36.46,null,-50]],"19":[[38.91,12.31,24.07,null,-50],[40.69,15.24,30.26,null,-50],[42.27,17.73,35.46,null,-50],[44.33,20.66,41.32,null,-50],[49.43,24.04,48.08,null,-50],[61.56,22.17,32.09,null,-50],[59.6,15.43,19.59,null,-50],[28.74,0.76,-7.19,null,-50],[6.31,-8.85,-23.7,null,-50],[27.94,-0.74,-19.33,null,-50]],"20":[[64.28,18.31,36.11,null,-50],[64.96,20.39,40.54,null,-50],[66.02,22.98,45.96,null,-50],[67.24,25.73,51.46,null,-50],[70.29,28.65,57.29,null,-50],[77.31,25.49,38.54,null,-50],[79.08,19.45,27.83,null,-50],[75.94,11.42,13.96,null,-50],[55.45,2.25,-1.66,null,-50],[65.94,7.8,-2.44,null,-50]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[-29.21,-11.42,-58.42,-8.09,-50],[-25.14,-8.19,-50.28,-1.12,-50],[-20.72,-4.64,-41.45,6.97,-50],[-15.82,-0.53,-31.65,17.3,-50],[-14.85,1.49,-29.7,24.08,-50],[-47.53,-8.98,-95.06,0.78,-50],[-51.16,-15.74,-102.32,-17.47,-50],[-54.11,-23.84,-108.21,-36.51,-50],[-54.23,-28.75,-108.46,-47.14,-50],[-66.73,-25.41,-133.46,-40.93,-50]],"3":[[-29.2,-14.18,-56.23,-13.27,-50],[-25.08,-10.83,-48.09,-5.1,-50],[-20.26,-6.83,-38.54,4.85,-50],[-15.74,-2.82,-29.58,15.16,-50],[-14.78,-0.8,-26.98,21.63,-50],[-47.47,-15.48,-89.18,-5.28,-50],[-51.09,-21.98,-100.19,-23.01,-50],[-54.39,-29.58,-106.92,-41.35,-50],[-54.21,-33.9,-106.54,-51.79,-50],[-66.68,-30.89,-130.56,-45.83,-50]],"4":[[-29.14,-2.01,-20,-16.35,-50],[-24.62,1.11,-12.73,-8.08,-50],[-20.17,4.79,-4.92,0.74,-50],[-15.66,8.33,2.71,10.76,-50],[-14.71,12.47,10.44,16.58,-50],[-47.4,8.72,-17.4,-13.57,-50],[-51.38,-5.91,-45.07,-29,-50],[-54.38,-21.09,-71.85,-46.8,-50],[-54.19,-24.87,-74.75,-56.84,-50],[-66.62,-19.86,-81.11,-51.21,-50]],"5":[[-28.67,18.87,37.23,-18.79,-50],[-24.53,21.31,42.41,-10.84,-50],[-20.09,24.01,48.02,-1.71,-50],[-15.59,26.94,53.89,7.95,-50],[-14.64,29.92,59.84,13.53,-50],[-47.69,26.06,40.43,-20.13,-50],[-51.37,20.03,29.39,-35.51,-50],[-54.36,11.77,15.03,-52.88,-50],[-54.17,2.7,-0.52,-62.4,-50],[-66.57,8.16,-0.83,-56.97,-50]],"6":[[-28.77,-25.38,-50.76,-19.8,-50],[-24.62,-23.33,-46.66,-10.12,-50],[-20.19,-21.11,-42.23,0.37,-50],[-15.73,-18.99,-37.98,11.04,-50],[-15.42,-17.49,-34.97,15.87,-50],[-47.84,-22.06,-52.19,-25.27,-50],[-51.5,-27.9,-63.12,-40,-50],[-54.48,-34.67,-75.04,-56.86,-50],[-54.35,-38.11,-79.76,-66.33,-50],[-66.08,-35.47,-82.99,-61.32,-50]],"7":[[-28.86,-36.91,-73.82,-12,-50],[-24.72,-35.52,-71.04,-2.99,-50],[-20.32,-34.1,-68.21,7.16,-50],[-16.51,-33.05,-66.09,16,-50],[-15.57,-31.22,-62.43,25.03,-50],[-47.98,-33.23,-69.37,-4.99,-50],[-51.62,-37.79,-78.18,-39.14,-50],[-54.65,-43.8,-89.47,-55.59,-50],[-53.63,-47.39,-95.34,-62.79,-50],[-66.27,-44.79,-94.67,-61.72,-50]],"8":[[-28.96,-46.83,-93.66,8.16,-50],[-24.85,-46.15,-92.3,15.38,-50],[-21.11,-45.66,-91.32,22.45,-50],[-16.68,-44.97,-89.94,30.44,-50],[-15.7,-42.57,-85.15,40.78,-50],[-48.09,-40.92,-81.83,32.2,-50],[-51.79,-45.38,-90.75,-2.84,-50],[-53.98,-50.59,-101.18,-39.17,-50],[-53.76,-53.52,-107.04,-47.62,-50],[-66.46,-51.29,-102.57,-36.4,-50]],"9":[[12.47,-62.32,-124.64,19.69,-50],[14.51,-62.28,-124.55,25.14,-50],[17.45,-61.41,-122.82,32.05,-50],[20.05,-61.13,-122.25,39.33,-50],[28.12,-60.38,-120.76,46.47,-50],[39.93,-58.71,-117.42,36.93,-50],[9.91,-58.74,-117.48,23.24,-50],[-18.57,-61.35,-122.7,-8.14,-50],[-17.15,-64.41,-128.83,-29.22,-50],[-9.36,-62.56,-125.11,-12.22,-50]],"10":[[63.83,-85.39,-170.77,35.54,-50],[64.82,-85.36,-170.72,40.28,-50],[65.89,-85.34,-170.67,45.37,-50],[67.11,-85.31,-170.62,50.84,-50],[70.32,-85.22,-170.44,56.63,-50],[77.19,-85.04,-170.09,50.92,-50],[79.06,-85.01,-170.02,39.04,-50],[75.59,-84.94,-169.88,22.69,-50],[55.91,-84.76,-169.53,5.18,-50],[65.44,-85.69,-171.39,15.02,-50]],"11":[[-28.94,8.36,-6.18,48.43,-50],[-24.9,10.49,0.22,53.08,-50],[-20.54,12.98,7.12,58.11,-50],[-16.11,16.11,13.99,63.16,-50],[-14.52,18.89,19.08,68.08,-50],[-47.25,16.34,-17.89,47.41,-50],[-50.91,9.39,-31.26,35.95,-50],[-53.9,-0.08,-45.21,23.76,-50],[-53.95,-6.62,-50.65,18.37,-50],[-66.78,-2.06,-61.92,12.21,-50]]}}}};
+const TABLES = {"venezia":{"edge":0.005199,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","C","C"],"16":["S","S","S","S","S","C","C","C","C","C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","C","C"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","C"]}},"ev":{"hard":{"4":[[null,-11.42,-58.42,null,null],[null,-8.19,-50.28,null,null],[null,-4.64,-41.45,null,null],[null,-0.53,-31.65,null,null],[null,1.49,-29.7,null,null],[null,-8.98,-95.06,null,null],[null,-15.74,-102.32,null,null],[null,-23.84,-108.21,null,null],[null,-34.28,-115.57,null,null],[null,-48.59,-154.13,null,null]],"5":[[null,-12.81,-58.41,null,null],[null,-9.52,-50.22,null,null],[null,-5.76,-40.98,null,null],[null,-1.71,-31.56,null,null],[null,0.26,-29.63,null,null],[null,-12.02,-95,null,null],[null,-18.76,-102.25,null,null],[null,-26.62,-108.5,null,null],[null,-36.62,-115.55,null,null],[null,-50.41,-154.1,null,null]],"6":[[null,-14.17,-56.19,null,null],[null,-10.68,-47.69,null,null],[null,-6.95,-38.88,null,null],[null,-2.82,-29.61,null,null],[null,-0.8,-26.99,null,null],[null,-15.47,-89.17,null,null],[null,-22.04,-100.54,null,null],[null,-29.51,-106.61,null,null],[null,-39.05,-113.8,null,null],[null,-52.36,-152.13,null,null]],"7":[[null,-10.91,-43.13,null,null],[null,-7.55,-35.24,null,null],[null,-3.8,-26.66,null,null],[null,0.2,-18.21,null,null],[null,3.56,-12.42,null,null],[null,-6.88,-58.35,null,null],[null,-21.29,-84.89,null,null],[null,-28.7,-95.58,null,null],[null,-37.33,-103.45,null,null],[null,-52.7,-140.16,null,null]],"8":[[null,-2.07,-19.77,null,null],[null,1,-12.74,null,null],[null,4.58,-5.08,null,null],[null,8.06,2.43,null,null],[null,12.07,9.93,null,null],[null,8.44,-17.86,null,null],[null,-5.93,-44.87,null,null],[null,-21.16,-71.78,null,null],[null,-30.85,-84.56,null,null],[null,-44.91,-118.09,null,null]],"9":[[null,7.68,6.97,null,null],[null,10.62,13.16,null,null],[null,13.68,19.8,null,null],[null,16.8,26.32,null,null],[null,20.23,32.97,null,null],[null,17.62,11.61,null,null],[null,10.15,-1.94,null,null],[null,-5.2,-29.86,null,null],[null,-21.84,-58.5,null,null],[null,-35.73,-91.91,null,null]],"10":[[null,18.71,36.9,null,null],[null,21.16,42.1,null,null],[null,23.74,47.47,null,null],[null,26.46,52.91,null,null],[null,29.27,58.54,null,null],[null,26.04,40.08,null,null],[null,20.06,29.14,null,null],[null,11.78,14.85,null,null],[null,-5.36,-16.17,null,null],[null,-25.5,-62.95,null,null]],"11":[[null,24.29,48.03,null,null],[null,26.48,52.74,null,null],[null,28.9,57.81,null,null],[null,31.45,62.9,null,null],[null,33.75,67.5,null,null],[null,29.28,46.44,null,null],[null,22.95,34.9,null,null],[null,15.72,22.69,null,null],[null,3.22,0.94,null,null],[null,-20.97,-53.83,null,null]],"12":[[-29.3,-25.34,null,null,null],[-25.23,-23.38,null,null,null],[-20.84,-21.26,null,null,null],[-16.3,-19.15,null,null,null],[-15.33,-17.15,null,null,null],[-47.67,-21.52,null,null,null],[-51.28,-27.47,null,null,null],[-54.22,-34.35,null,null,null],[-57.62,-42.6,null,null,null],[-77.03,-55.09,null,null,null]],"13":[[-29.27,-30.8,null,null,null],[-25.17,-29.15,null,null,null],[-20.7,-27.39,null,null,null],[-16.27,-25.67,null,null,null],[-15.35,-23.77,null,null,null],[-47.68,-27.22,null,null,null],[-51.29,-32.74,null,null,null],[-54.31,-38.53,null,null,null],[-57.62,-46.73,null,null,null],[-76.99,-58.32,null,null,null]],"14":[[-29.29,-36.26,null,null,null],[-25.11,-34.96,null,null,null],[-20.75,-33.57,null,null,null],[-16.27,-32.17,null,null,null],[-15.37,-30.35,null,null,null],[-47.66,-32.54,null,null,null],[-51.35,-37.04,null,null,null],[-54.27,-42.92,null,null,null],[-57.64,-50.52,null,null,null],[-77,-61.28,null,null,null]],"15":[[-29.15,-41.82,null,null,null],[-25.1,-40.86,null,null,null],[-20.75,-39.81,null,null,null],[-16.33,-38.77,null,null,null],[-15.42,-37,null,null,null],[-47.77,-36.85,null,null,null],[-51.37,-41.63,null,null,null],[-54.29,-47.16,null,null,null],[-57.59,-54.19,null,null,null],[-76.97,-64.12,null,null,null]],"16":[[-29.25,-46.96,null,null,null],[-25.21,-46.31,null,null,null],[-20.8,-45.57,null,null,null],[-16.41,-44.88,null,null,null],[-15.7,-42.57,null,null,null],[-47.8,-40.93,null,null,null],[-51.37,-45.36,null,null,null],[-54.35,-50.48,null,null,null],[-57.65,-57.08,null,null,null],[-76.88,-66.42,null,null,null]],"17":[[-15.28,-53.61,null,null,null],[-11.73,-53.23,null,null,null],[-7.83,-52.82,null,null,null],[-4.45,-51.79,null,null,null],[0.87,-50.42,null,null,null],[-10.95,-47.86,null,null,null],[-38.52,-50.15,null,null,null],[-42.27,-54.98,null,null,null],[-46.36,-61.27,null,null,null],[-63.79,-69.28,null,null,null]],"18":[[12.16,-62.4,null,null,null],[14.82,-62.22,null,null,null],[17.45,-61.41,null,null,null],[20.05,-61.13,null,null,null],[28.15,-60.38,null,null,null],[39.75,-58.73,null,null,null],[10.39,-58.72,null,null,null],[-18.56,-61.33,null,null,null],[-23.91,-67.16,null,null,null],[-37.52,-74.17,null,null,null]],"19":[[38.67,-73.23,null,null,null],[40.15,-72.56,null,null,null],[42.05,-72.45,null,null,null],[44.11,-72.33,null,null,null],[49.45,-71.99,null,null,null],[61.49,-71.27,null,null,null],[59.12,-71.1,null,null,null],[28.36,-71.3,null,null,null],[-1.38,-74.8,null,null,null],[-11.2,-81.11,null,null,null]],"20":[[63.83,-85.39,null,null,null],[64.82,-85.36,null,null,null],[65.89,-85.34,null,null,null],[67.11,-85.31,null,null,null],[70.32,-85.22,null,null,null],[77.19,-85.04,null,null,null],[79.06,-85.01,null,null,null],[75.59,-84.94,null,null,null],[43.8,-85.95,null,null,null],[15.11,-90.05,null,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,null],[-24.9,10.49,0.22,null,null],[-20.54,12.98,7.12,null,null],[-16.11,16.11,13.99,null,null],[-14.52,18.89,19.08,null,null],[-47.25,16.34,-17.89,null,null],[-50.91,9.39,-31.26,null,null],[-53.9,-0.08,-45.21,null,null],[-57.23,-13.27,-61.28,null,null],[-77.1,-32.49,-104.82,null,null]],"13":[[-29.08,4.76,-6.42,null,null],[-25.02,7.49,0,null,null],[-20.63,10.47,6.84,null,null],[-15.97,13.79,13.93,null,null],[-14.69,16.38,18.83,null,null],[-47.39,11.96,-18.17,null,null],[-51.04,5.16,-31.56,null,null],[-54,-3.42,-44.48,null,null],[-57.51,-16.88,-61.99,null,null],[-77.08,-35.05,-104.8,null,null]],"14":[[-29.07,2.32,-6.49,null,null],[-24.99,5.14,-0.15,null,null],[-20.4,8.31,6.88,null,null],[-15.93,11.62,13.81,null,null],[-14.65,14.12,18.7,null,null],[-47.36,7.55,-18.42,null,null],[-51,1.58,-30.63,null,null],[-54.15,-7.32,-44.83,null,null],[-57.5,-20.14,-62.05,null,null],[-77.07,-37.6,-104.86,null,null]],"15":[[-29.04,-0.06,-6.89,null,null],[-24.76,2.93,-0.36,null,null],[-20.36,6.11,6.54,null,null],[-15.89,9.52,13.49,null,null],[-14.62,11.94,18.39,null,null],[-47.32,3.55,-17.89,null,null],[-51.15,-2.89,-31.53,null,null],[-54.14,-11.25,-45.26,null,null],[-57.49,-23.44,-62.31,null,null],[-77.05,-40.24,-105.15,null,null]],"16":[[-28.81,-2.17,-7.16,null,null],[-24.72,0.8,-0.78,null,null],[-20.32,4.08,6.14,null,null],[-15.85,7.58,13.13,null,null],[-14.58,10.29,18.83,null,null],[-47.47,-0.9,-18.58,null,null],[-51.14,-7.01,-31.79,null,null],[-54.13,-15.18,-45.72,null,null],[-57.48,-26.86,-62.88,null,null],[-77.03,-42.87,-105.54,null,null]],"17":[[-14.93,0.13,-0.29,null,null],[-11.32,3.05,5.87,null,null],[-7.34,6.3,12.6,null,null],[-3.71,9.98,19.96,null,null],[1.24,13.09,26.17,null,null],[-10.43,5.48,-0.83,null,null],[-38.29,-7.22,-25.26,null,null],[-42.12,-14.74,-39.4,null,null],[-46.34,-25.52,-57.09,null,null],[-64.13,-43.58,-99.14,null,null]],"18":[[12.44,6.34,12.13,null,null],[15.14,9.06,17.9,null,null],[18.07,12.48,24.96,null,null],[20.36,15.24,30.47,null,null],[28.1,19.23,38.46,null,null],[40.16,17.27,22.53,null,null],[10.79,4.12,-2.77,null,null],[-18.31,-9.95,-28.77,null,null],[-24.1,-20.72,-46.83,null,null],[-38.02,-37.6,-87.27,null,null]],"19":[[38.91,12.31,24.07,null,null],[40.69,15.24,30.26,null,null],[42.27,17.73,35.46,null,null],[44.33,20.66,41.32,null,null],[49.43,24.04,48.08,null,null],[61.56,22.17,32.09,null,null],[59.6,15.43,19.59,null,null],[28.74,0.76,-7.19,null,null],[-1.6,-15.64,-36.82,null,null],[-11.81,-31.58,-75.46,null,null]],"20":[[64.28,18.31,36.11,null,null],[64.96,20.39,40.54,null,null],[66.02,22.98,45.96,null,null],[67.24,25.73,51.46,null,null],[70.29,28.65,57.29,null,null],[77.31,25.49,38.54,null,null],[79.08,19.45,27.83,null,null],[75.94,11.42,13.96,null,null],[43.88,-5.36,-16.42,null,null],[14.39,-25.69,-63.82,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[null,-11.42,-58.42,-8.09,null],[null,-8.19,-50.28,-1.12,null],[null,-4.64,-41.45,6.97,null],[null,-0.53,-31.65,17.27,null],[null,1.49,-29.7,23.65,null],[null,-8.98,-95.06,0.78,null],[null,-15.74,-102.32,-17.47,null],[null,-23.84,-108.21,-36.51,null],[null,-34.28,-115.57,-59.87,null],[null,-48.59,-154.13,-90.35,null]],"3":[[null,-14.18,-56.23,-13.27,null],[null,-10.83,-48.09,-5.1,null],[null,-6.83,-38.54,4.85,null],[null,-2.82,-29.58,14.75,null],[null,-0.8,-26.98,20.81,null],[null,-15.48,-89.18,-5.28,null],[null,-21.98,-100.19,-23.01,null],[null,-29.58,-106.92,-41.35,null],[null,-39.03,-113.8,-64.17,null],[null,-52.36,-152.14,-93.73,null]],"4":[[null,-2.01,-20,-16.35,null],[null,1.11,-12.73,-8.08,null],[null,4.79,-4.92,0.69,null],[null,8.33,2.71,10.05,null],[null,12.47,10.44,15.45,null],[null,8.72,-17.4,-13.57,null],[null,-5.91,-45.07,-29,null],[null,-21.09,-71.85,-46.8,null],[null,-30.71,-84.48,-68.83,null],[null,-44.76,-118.05,-97.43,null]],"5":[[null,18.87,37.23,-18.79,null],[null,21.31,42.41,-10.84,null],[null,24.01,48.02,-2,null],[null,26.94,53.89,7.1,null],[null,29.92,59.84,12.24,null],[null,26.06,40.43,-20.13,null],[null,20.03,29.39,-35.51,null],[null,11.77,15.03,-52.88,null],[null,-5.28,-16.02,-73.96,null],[null,-25.44,-62.71,-101.41,null]],"6":[[-28.77,-25.38,null,-19.8,null],[-24.62,-23.33,null,-10.68,null],[-20.19,-21.11,null,-0.83,null],[-15.73,-18.99,null,9.17,null],[-15.42,-17.49,null,13.52,null],[-47.84,-22.06,null,-25.27,null],[-51.5,-27.9,null,-40,null],[-54.48,-34.67,null,-56.86,null],[-57.9,-42.92,null,-77.56,null],[-76.62,-55.52,null,-104.4,null]],"7":[[-28.86,-36.91,null,-12.02,null],[-24.72,-35.52,null,-3.58,null],[-20.32,-34.1,null,5.82,null],[-16.51,-33.05,null,14.13,null],[-15.57,-31.22,null,23.16,null],[-47.98,-33.23,null,-4.99,null],[-51.62,-37.79,null,-39.14,null],[-54.65,-43.8,null,-55.59,null],[-57.23,-51.47,null,-74.33,null],[-76.75,-61.94,null,-104.68,null]],"8":[[-28.96,-46.83,null,8.16,null],[-24.85,-46.15,null,15.38,null],[-21.11,-45.66,null,22.45,null],[-16.68,-44.97,null,30.44,null],[-15.7,-42.57,null,40.78,null],[-48.09,-40.92,null,32.2,null],[-51.79,-45.38,null,-2.84,null],[-53.98,-50.59,null,-39.17,null],[-57.35,-57.13,null,-61.08,null],[-76.88,-66.42,null,-88.69,null]],"9":[[12.47,-62.32,null,19.69,null],[14.51,-62.28,null,25.14,null],[17.45,-61.41,null,32.05,null],[20.05,-61.13,null,39.33,null],[28.12,-60.38,null,46.47,null],[39.93,-58.71,null,36.93,null],[9.91,-58.74,null,23.24,null],[-18.57,-61.35,null,-8.14,null],[-23.59,-67.18,null,-43.27,null],[-37.52,-74.19,null,-70.56,null]],"10":[[63.83,-85.39,null,35.54,null],[64.82,-85.36,null,40.28,null],[65.89,-85.34,null,45.37,null],[67.11,-85.31,null,50.84,null],[70.32,-85.22,null,56.63,null],[77.19,-85.04,null,50.92,null],[79.06,-85.01,null,39.04,null],[75.59,-84.94,null,22.69,null],[43.8,-85.95,null,-10.76,null],[15.11,-90.05,null,-50.39,null]],"11":[[-28.94,8.36,-6.18,48.43,null],[-24.9,10.49,0.22,53.08,null],[-20.54,12.98,7.12,58.11,null],[-16.11,16.11,13.99,63.16,null],[-14.52,18.89,19.08,68.08,null],[-47.25,16.34,-17.89,47.41,null],[-50.91,9.39,-31.26,35.95,null],[-53.9,-0.08,-45.21,23.76,null],[-57.23,-13.27,-61.28,2.82,null],[-77.1,-32.49,-104.82,-53.72,null]]}}},"online":{"edge":0.003301,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","A/C","C"],"16":["S","S","S","S","S","C","C","A/C","A/C","A/C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","D","D"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","D"]}},"ev":{"hard":{"4":[[-29.21,-11.42,-58.42,null,-50],[-25.14,-8.19,-50.28,null,-50],[-20.72,-4.64,-41.45,null,-50],[-15.82,-0.53,-31.65,null,-50],[-14.85,1.49,-29.7,null,-50],[-47.53,-8.98,-95.06,null,-50],[-51.16,-15.74,-102.32,null,-50],[-54.11,-23.84,-108.21,null,-50],[-54.23,-28.75,-108.46,null,-50],[-66.73,-25.41,-133.46,null,-50]],"5":[[-29.2,-12.81,-58.41,null,-50],[-25.11,-9.52,-50.22,null,-50],[-20.49,-5.76,-40.98,null,-50],[-15.78,-1.71,-31.56,null,-50],[-14.81,0.26,-29.63,null,-50],[-47.5,-12.02,-95,null,-50],[-51.13,-18.76,-102.25,null,-50],[-54.25,-26.62,-108.5,null,-50],[-54.22,-31.28,-108.44,null,-50],[-66.7,-28.06,-133.41,null,-50]],"6":[[-29.17,-14.17,-56.19,null,-50],[-24.88,-10.68,-47.69,null,-50],[-20.45,-6.95,-38.88,null,-50],[-15.74,-2.82,-29.61,null,-50],[-14.78,-0.8,-26.99,null,-50],[-47.47,-15.47,-89.17,null,-50],[-51.27,-22.04,-100.54,null,-50],[-54.24,-29.51,-106.61,null,-50],[-54.21,-33.92,-106.54,null,-50],[-66.68,-30.88,-130.56,null,-50]],"7":[[-29.06,-10.91,-43.13,null,-50],[-24.84,-7.55,-35.24,null,-50],[-20.31,-3.8,-26.66,null,-50],[-15.7,0.2,-18.21,null,-50],[-14.74,3.56,-12.42,null,-50],[-47.52,-6.88,-58.35,null,-50],[-51.25,-21.29,-84.89,null,-50],[-54.31,-28.7,-95.58,null,-50],[-54.2,-32.05,-95.32,null,-50],[-66.65,-31.37,-113.19,null,-50]],"8":[[-28.96,-2.07,-19.77,null,-50],[-24.85,1,-12.74,null,-50],[-20.31,4.58,-5.08,null,-50],[-15.72,8.06,2.43,null,-50],[-14.92,12.07,9.93,null,-50],[-47.63,8.44,-17.86,null,-50],[-51.28,-5.93,-44.87,null,-50],[-54.33,-21.16,-71.78,null,-50],[-54.24,-25.03,-74.83,null,-50],[-66.51,-20.08,-81.17,null,-50]],"9":[[-28.97,7.68,6.97,null,-50],[-24.78,10.62,13.16,null,-50],[-20.29,13.68,19.8,null,-50],[-15.84,16.8,26.32,null,-50],[-14.99,20.23,32.97,null,-50],[-47.65,17.62,11.61,null,-50],[-51.35,10.15,-1.94,null,-50],[-54.39,-5.2,-29.86,null,-50],[-54.13,-15.26,-46.58,null,-50],[-66.49,-6.77,-43.2,null,-50]],"10":[[-29.02,18.71,36.9,null,-50],[-24.84,21.16,42.1,null,-50],[-20.46,23.74,47.47,null,-50],[-16.02,26.46,52.91,null,-50],[-15.17,29.27,58.54,null,-50],[-47.72,26.04,40.08,null,-50],[-51.42,20.06,29.14,null,-50],[-54.33,11.78,14.85,null,-50],[-54.06,2.61,-0.69,null,-50],[-66.47,8.07,-1.18,null,-50]],"11":[[-28.98,24.29,48.03,null,-50],[-24.9,26.48,52.74,null,-50],[-20.52,28.9,57.81,null,-50],[-16.07,31.45,62.9,null,-50],[-15.19,33.75,67.5,null,-50],[-47.79,29.28,46.44,null,-50],[-51.38,22.95,34.9,null,-50],[-54.31,15.72,22.69,null,-50],[-54.05,11.91,17.86,null,-50],[-66.5,14.65,12.05,null,-50]],"12":[[-29.3,-25.34,-50.68,null,-50],[-25.23,-23.38,-46.75,null,-50],[-20.84,-21.26,-42.52,null,-50],[-16.3,-19.15,-38.3,null,-50],[-15.33,-17.15,-34.3,null,-50],[-47.67,-21.52,-51.19,null,-50],[-51.28,-27.47,-62.37,null,-50],[-54.22,-34.35,-74.52,null,-50],[-54.05,-37.76,-79.17,null,-50],[-66.76,-35.02,-82.76,null,-50]],"13":[[-29.27,-30.8,-61.6,null,-50],[-25.17,-29.15,-58.3,null,-50],[-20.7,-27.39,-54.77,null,-50],[-16.27,-25.67,-51.33,null,-50],[-15.35,-23.77,-47.53,null,-50],[-47.68,-27.22,-59.44,null,-50],[-51.29,-32.74,-70.04,null,-50],[-54.31,-38.53,-80.47,null,-50],[-54.05,-42.24,-86.3,null,-50],[-66.71,-39.69,-87.92,null,-50]],"14":[[-29.29,-36.26,-72.52,null,-50],[-25.11,-34.96,-69.91,null,-50],[-20.75,-33.57,-67.15,null,-50],[-16.27,-32.17,-64.34,null,-50],[-15.37,-30.35,-60.69,null,-50],[-47.66,-32.54,-67.72,null,-50],[-51.35,-37.04,-76.44,null,-50],[-54.27,-42.92,-87.46,null,-50],[-54.07,-46.35,-93.31,null,-50],[-66.73,-44,-93.08,null,-50]],"15":[[-29.15,-41.82,-83.65,null,-50],[-25.1,-40.86,-81.73,null,-50],[-20.75,-39.81,-79.62,null,-50],[-16.33,-38.77,-77.54,null,-50],[-15.42,-37,-74,null,-50],[-47.77,-36.85,-74.69,null,-50],[-51.37,-41.63,-84.14,null,-50],[-54.29,-47.16,-94.84,null,-50],[-54.02,-50.33,-100.68,null,-50],[-66.69,-48.11,-98.43,null,-50]],"16":[[-29.25,-46.96,-93.93,null,-50],[-25.21,-46.31,-92.63,null,-50],[-20.8,-45.57,-91.14,null,-50],[-16.41,-44.88,-89.76,null,-50],[-15.7,-42.57,-85.14,null,-50],[-47.8,-40.93,-81.86,null,-50],[-51.37,-45.36,-90.72,null,-50],[-54.35,-50.48,-100.97,null,-50],[-54.08,-53.47,-106.94,null,-50],[-66.58,-51.47,-102.94,null,-50]],"17":[[-15.28,-53.61,-107.22,null,-50],[-11.73,-53.23,-106.46,null,-50],[-7.83,-52.82,-105.64,null,-50],[-4.45,-51.79,-103.58,null,-50],[0.87,-50.42,-100.84,null,-50],[-10.95,-47.86,-95.72,null,-50],[-38.52,-50.15,-100.29,null,-50],[-42.27,-54.98,-109.96,null,-50],[-41.85,-58,-116.01,null,-50],[-47.67,-55.59,-111.19,null,-50]],"18":[[12.16,-62.4,-124.8,null,-50],[14.82,-62.22,-124.43,null,-50],[17.45,-61.41,-122.82,null,-50],[20.05,-61.13,-122.25,null,-50],[28.15,-60.38,-120.76,null,-50],[39.75,-58.73,-117.45,null,-50],[10.39,-58.72,-117.44,null,-50],[-18.56,-61.33,-122.66,null,-50],[-17.5,-64.39,-128.78,null,-50],[-9.78,-62.7,-125.4,null,-50]],"19":[[38.67,-73.23,-146.47,null,-50],[40.15,-72.56,-145.11,null,-50],[42.05,-72.45,-144.9,null,-50],[44.11,-72.33,-144.65,null,-50],[49.45,-71.99,-143.99,null,-50],[61.49,-71.27,-142.55,null,-50],[59.12,-71.1,-142.2,null,-50],[28.36,-71.3,-142.6,null,-50],[6.92,-72.67,-145.35,null,-50],[28.22,-72.72,-145.45,null,-50]],"20":[[63.83,-85.39,-170.77,null,-50],[64.82,-85.36,-170.72,null,-50],[65.89,-85.34,-170.67,null,-50],[67.11,-85.31,-170.62,null,-50],[70.32,-85.22,-170.44,null,-50],[77.19,-85.04,-170.09,null,-50],[79.06,-85.01,-170.02,null,-50],[75.59,-84.94,-169.88,null,-50],[55.91,-84.76,-169.53,null,-50],[65.44,-85.69,-171.39,null,-50]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,-50],[-24.9,10.49,0.22,null,-50],[-20.54,12.98,7.12,null,-50],[-16.11,16.11,13.99,null,-50],[-14.52,18.89,19.08,null,-50],[-47.25,16.34,-17.89,null,-50],[-50.91,9.39,-31.26,null,-50],[-53.9,-0.08,-45.21,null,-50],[-53.95,-6.62,-50.65,null,-50],[-66.78,-2.06,-61.92,null,-50]],"13":[[-29.08,4.76,-6.42,null,-50],[-25.02,7.49,0,null,-50],[-20.63,10.47,6.84,null,-50],[-15.97,13.79,13.93,null,-50],[-14.69,16.38,18.83,null,-50],[-47.39,11.96,-18.17,null,-50],[-51.04,5.16,-31.56,null,-50],[-54,-3.42,-44.48,null,-50],[-54.09,-10.19,-50.89,null,-50],[-66.75,-5.78,-61.9,null,-50]],"14":[[-29.07,2.32,-6.49,null,-50],[-24.99,5.14,-0.15,null,-50],[-20.4,8.31,6.88,null,-50],[-15.93,11.62,13.81,null,-50],[-14.65,14.12,18.7,null,-50],[-47.36,7.55,-18.42,null,-50],[-51,1.58,-30.63,null,-50],[-54.15,-7.32,-44.83,null,-50],[-54.08,-13.72,-50.95,null,-50],[-66.73,-9.48,-61.98,null,-50]],"15":[[-29.04,-0.06,-6.89,null,-50],[-24.76,2.93,-0.36,null,-50],[-20.36,6.11,6.54,null,-50],[-15.89,9.52,13.49,null,-50],[-14.62,11.94,18.39,null,-50],[-47.32,3.55,-17.89,null,-50],[-51.15,-2.89,-31.53,null,-50],[-54.14,-11.25,-45.26,null,-50],[-54.07,-17.28,-51.24,null,-50],[-66.7,-13.3,-62.4,null,-50]],"16":[[-28.81,-2.17,-7.16,null,-50],[-24.72,0.8,-0.78,null,-50],[-20.32,4.08,6.14,null,-50],[-15.85,7.58,13.13,null,-50],[-14.58,10.29,18.83,null,-50],[-47.47,-0.9,-18.58,null,-50],[-51.14,-7.01,-31.79,null,-50],[-54.13,-15.18,-45.72,null,-50],[-54.06,-20.97,-51.86,null,-50],[-66.67,-17.12,-62.97,null,-50]],"17":[[-14.93,0.13,-0.29,null,-50],[-11.32,3.05,5.87,null,-50],[-7.34,6.3,12.6,null,-50],[-3.71,9.98,19.96,null,-50],[1.24,13.09,26.17,null,-50],[-10.43,5.48,-0.83,null,-50],[-38.29,-7.22,-25.26,null,-50],[-42.12,-14.74,-39.4,null,-50],[-42.03,-19.53,-45.6,null,-50],[-47.97,-18.15,-53.68,null,-50]],"18":[[12.44,6.34,12.13,null,-50],[15.14,9.06,17.9,null,-50],[18.07,12.48,24.96,null,-50],[20.36,15.24,30.47,null,-50],[28.1,19.23,38.46,null,-50],[40.16,17.27,22.53,null,-50],[10.79,4.12,-2.77,null,-50],[-18.31,-9.95,-28.77,null,-50],[-18,-14.35,-34.51,null,-50],[-10.08,-9.47,-36.46,null,-50]],"19":[[38.91,12.31,24.07,null,-50],[40.69,15.24,30.26,null,-50],[42.27,17.73,35.46,null,-50],[44.33,20.66,41.32,null,-50],[49.43,24.04,48.08,null,-50],[61.56,22.17,32.09,null,-50],[59.6,15.43,19.59,null,-50],[28.74,0.76,-7.19,null,-50],[6.31,-8.85,-23.7,null,-50],[27.94,-0.74,-19.33,null,-50]],"20":[[64.28,18.31,36.11,null,-50],[64.96,20.39,40.54,null,-50],[66.02,22.98,45.96,null,-50],[67.24,25.73,51.46,null,-50],[70.29,28.65,57.29,null,-50],[77.31,25.49,38.54,null,-50],[79.08,19.45,27.83,null,-50],[75.94,11.42,13.96,null,-50],[55.45,2.25,-1.66,null,-50],[65.94,7.8,-2.44,null,-50]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[-29.21,-11.42,-58.42,-8.09,-50],[-25.14,-8.19,-50.28,-1.12,-50],[-20.72,-4.64,-41.45,6.97,-50],[-15.82,-0.53,-31.65,17.3,-50],[-14.85,1.49,-29.7,24.08,-50],[-47.53,-8.98,-95.06,0.78,-50],[-51.16,-15.74,-102.32,-17.47,-50],[-54.11,-23.84,-108.21,-36.51,-50],[-54.23,-28.75,-108.46,-47.14,-50],[-66.73,-25.41,-133.46,-40.93,-50]],"3":[[-29.2,-14.18,-56.23,-13.27,-50],[-25.08,-10.83,-48.09,-5.1,-50],[-20.26,-6.83,-38.54,4.85,-50],[-15.74,-2.82,-29.58,15.16,-50],[-14.78,-0.8,-26.98,21.63,-50],[-47.47,-15.48,-89.18,-5.28,-50],[-51.09,-21.98,-100.19,-23.01,-50],[-54.39,-29.58,-106.92,-41.35,-50],[-54.21,-33.9,-106.54,-51.79,-50],[-66.68,-30.89,-130.56,-45.83,-50]],"4":[[-29.14,-2.01,-20,-16.35,-50],[-24.62,1.11,-12.73,-8.08,-50],[-20.17,4.79,-4.92,0.74,-50],[-15.66,8.33,2.71,10.76,-50],[-14.71,12.47,10.44,16.58,-50],[-47.4,8.72,-17.4,-13.57,-50],[-51.38,-5.91,-45.07,-29,-50],[-54.38,-21.09,-71.85,-46.8,-50],[-54.19,-24.87,-74.75,-56.84,-50],[-66.62,-19.86,-81.11,-51.21,-50]],"5":[[-28.67,18.87,37.23,-18.79,-50],[-24.53,21.31,42.41,-10.84,-50],[-20.09,24.01,48.02,-1.71,-50],[-15.59,26.94,53.89,7.95,-50],[-14.64,29.92,59.84,13.53,-50],[-47.69,26.06,40.43,-20.13,-50],[-51.37,20.03,29.39,-35.51,-50],[-54.36,11.77,15.03,-52.88,-50],[-54.17,2.7,-0.52,-62.4,-50],[-66.57,8.16,-0.83,-56.97,-50]],"6":[[-28.77,-25.38,-50.76,-19.8,-50],[-24.62,-23.33,-46.66,-10.12,-50],[-20.19,-21.11,-42.23,0.37,-50],[-15.73,-18.99,-37.98,11.04,-50],[-15.42,-17.49,-34.97,15.87,-50],[-47.84,-22.06,-52.19,-25.27,-50],[-51.5,-27.9,-63.12,-40,-50],[-54.48,-34.67,-75.04,-56.86,-50],[-54.35,-38.11,-79.76,-66.33,-50],[-66.08,-35.47,-82.99,-61.32,-50]],"7":[[-28.86,-36.91,-73.82,-12,-50],[-24.72,-35.52,-71.04,-2.99,-50],[-20.32,-34.1,-68.21,7.16,-50],[-16.51,-33.05,-66.09,16,-50],[-15.57,-31.22,-62.43,25.03,-50],[-47.98,-33.23,-69.37,-4.99,-50],[-51.62,-37.79,-78.18,-39.14,-50],[-54.65,-43.8,-89.47,-55.59,-50],[-53.63,-47.39,-95.34,-62.79,-50],[-66.27,-44.79,-94.67,-61.72,-50]],"8":[[-28.96,-46.83,-93.66,8.16,-50],[-24.85,-46.15,-92.3,15.38,-50],[-21.11,-45.66,-91.32,22.45,-50],[-16.68,-44.97,-89.94,30.44,-50],[-15.7,-42.57,-85.15,40.78,-50],[-48.09,-40.92,-81.83,32.2,-50],[-51.79,-45.38,-90.75,-2.84,-50],[-53.98,-50.59,-101.18,-39.17,-50],[-53.76,-53.52,-107.04,-47.62,-50],[-66.46,-51.29,-102.57,-36.4,-50]],"9":[[12.47,-62.32,-124.64,19.69,-50],[14.51,-62.28,-124.55,25.14,-50],[17.45,-61.41,-122.82,32.05,-50],[20.05,-61.13,-122.25,39.33,-50],[28.12,-60.38,-120.76,46.47,-50],[39.93,-58.71,-117.42,36.93,-50],[9.91,-58.74,-117.48,23.24,-50],[-18.57,-61.35,-122.7,-8.14,-50],[-17.15,-64.41,-128.83,-29.22,-50],[-9.36,-62.56,-125.11,-12.22,-50]],"10":[[63.83,-85.39,-170.77,35.54,-50],[64.82,-85.36,-170.72,40.28,-50],[65.89,-85.34,-170.67,45.37,-50],[67.11,-85.31,-170.62,50.84,-50],[70.32,-85.22,-170.44,56.63,-50],[77.19,-85.04,-170.09,50.92,-50],[79.06,-85.01,-170.02,39.04,-50],[75.59,-84.94,-169.88,22.69,-50],[55.91,-84.76,-169.53,5.18,-50],[65.44,-85.69,-171.39,15.02,-50]],"11":[[-28.94,8.36,-6.18,48.43,-50],[-24.9,10.49,0.22,53.08,-50],[-20.54,12.98,7.12,58.11,-50],[-16.11,16.11,13.99,63.16,-50],[-14.52,18.89,19.08,68.08,-50],[-47.25,16.34,-17.89,47.41,-50],[-50.91,9.39,-31.26,35.95,-50],[-53.9,-0.08,-45.21,23.76,-50],[-53.95,-6.62,-50.65,18.37,-50],[-66.78,-2.06,-61.92,12.21,-50]]}}},"venezia_resa":{"edge":0.004419,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","A/C","C"],"16":["S","S","S","S","S","C","C","A/C","A/C","A/C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","A/C","A/C"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","C"]}},"ev":{"hard":{"4":[[null,-11.42,-58.42,null,-50],[null,-8.19,-50.28,null,-50],[null,-4.64,-41.45,null,-50],[null,-0.53,-31.65,null,-50],[null,1.49,-29.7,null,-50],[null,-8.98,-95.06,null,-50],[null,-15.74,-102.32,null,-50],[null,-23.84,-108.21,null,-50],[null,-34.28,-115.57,null,-53.88],[null,-48.59,-154.13,null,-65.53]],"5":[[null,-12.81,-58.41,null,-50],[null,-9.52,-50.22,null,-50],[null,-5.76,-40.98,null,-50],[null,-1.71,-31.56,null,-50],[null,0.26,-29.63,null,-50],[null,-12.02,-95,null,-50],[null,-18.76,-102.25,null,-50],[null,-26.62,-108.5,null,-50],[null,-36.62,-115.55,null,-53.88],[null,-50.41,-154.1,null,-65.53]],"6":[[null,-14.17,-56.19,null,-50],[null,-10.68,-47.69,null,-50],[null,-6.95,-38.88,null,-50],[null,-2.82,-29.61,null,-50],[null,-0.8,-26.99,null,-50],[null,-15.47,-89.17,null,-50],[null,-22.04,-100.54,null,-50],[null,-29.51,-106.61,null,-50],[null,-39.05,-113.8,null,-53.88],[null,-52.36,-152.13,null,-65.53]],"7":[[null,-10.91,-43.13,null,-50],[null,-7.55,-35.24,null,-50],[null,-3.8,-26.66,null,-50],[null,0.2,-18.21,null,-50],[null,3.56,-12.42,null,-50],[null,-6.88,-58.35,null,-50],[null,-21.29,-84.89,null,-50],[null,-28.7,-95.58,null,-50],[null,-37.33,-103.45,null,-53.88],[null,-52.7,-140.16,null,-65.53]],"8":[[null,-2.07,-19.77,null,-50],[null,1,-12.74,null,-50],[null,4.58,-5.08,null,-50],[null,8.06,2.43,null,-50],[null,12.07,9.93,null,-50],[null,8.44,-17.86,null,-50],[null,-5.93,-44.87,null,-50],[null,-21.16,-71.78,null,-50],[null,-30.85,-84.56,null,-53.88],[null,-44.91,-118.09,null,-65.53]],"9":[[null,7.68,6.97,null,-50],[null,10.62,13.16,null,-50],[null,13.68,19.8,null,-50],[null,16.8,26.32,null,-50],[null,20.23,32.97,null,-50],[null,17.62,11.61,null,-50],[null,10.15,-1.94,null,-50],[null,-5.2,-29.86,null,-50],[null,-21.84,-58.5,null,-53.88],[null,-35.73,-91.91,null,-65.53]],"10":[[null,18.71,36.9,null,-50],[null,21.16,42.1,null,-50],[null,23.74,47.47,null,-50],[null,26.46,52.91,null,-50],[null,29.27,58.54,null,-50],[null,26.04,40.08,null,-50],[null,20.06,29.14,null,-50],[null,11.78,14.85,null,-50],[null,-5.36,-16.17,null,-53.88],[null,-25.5,-62.95,null,-65.53]],"11":[[null,24.29,48.03,null,-50],[null,26.48,52.74,null,-50],[null,28.9,57.81,null,-50],[null,31.45,62.9,null,-50],[null,33.75,67.5,null,-50],[null,29.28,46.44,null,-50],[null,22.95,34.9,null,-50],[null,15.72,22.69,null,-50],[null,3.22,0.94,null,-53.88],[null,-20.97,-53.83,null,-65.53]],"12":[[-29.3,-25.34,null,null,-50],[-25.23,-23.38,null,null,-50],[-20.84,-21.26,null,null,-50],[-16.3,-19.15,null,null,-50],[-15.33,-17.15,null,null,-50],[-47.67,-21.52,null,null,-50],[-51.28,-27.47,null,null,-50],[-54.22,-34.35,null,null,-50],[-57.62,-42.6,null,null,-53.88],[-77.03,-55.09,null,null,-65.44]],"13":[[-29.27,-30.8,null,null,-50],[-25.17,-29.15,null,null,-50],[-20.7,-27.39,null,null,-50],[-16.27,-25.67,null,null,-50],[-15.35,-23.77,null,null,-50],[-47.68,-27.22,null,null,-50],[-51.29,-32.74,null,null,-50],[-54.31,-38.53,null,null,-50],[-57.62,-46.73,null,null,-53.88],[-76.99,-58.32,null,null,-65.44]],"14":[[-29.29,-36.26,null,null,-50],[-25.11,-34.96,null,null,-50],[-20.75,-33.57,null,null,-50],[-16.27,-32.17,null,null,-50],[-15.37,-30.35,null,null,-50],[-47.66,-32.54,null,null,-50],[-51.35,-37.04,null,null,-50],[-54.27,-42.92,null,null,-50],[-57.64,-50.52,null,null,-53.88],[-77,-61.28,null,null,-65.43]],"15":[[-29.15,-41.82,null,null,-50],[-25.1,-40.86,null,null,-50],[-20.75,-39.81,null,null,-50],[-16.33,-38.77,null,null,-50],[-15.42,-37,null,null,-50],[-47.77,-36.85,null,null,-50],[-51.37,-41.63,null,null,-50],[-54.29,-47.16,null,null,-50],[-57.59,-54.19,null,null,-53.88],[-76.97,-64.12,null,null,-65.43]],"16":[[-29.25,-46.96,null,null,-50],[-25.21,-46.31,null,null,-50],[-20.8,-45.57,null,null,-50],[-16.41,-44.88,null,null,-50],[-15.7,-42.57,null,null,-50],[-47.8,-40.93,null,null,-50],[-51.37,-45.36,null,null,-50],[-54.35,-50.48,null,null,-50],[-57.65,-57.08,null,null,-53.88],[-76.88,-66.42,null,null,-65.4]],"17":[[-15.28,-53.61,null,null,-50],[-11.73,-53.23,null,null,-50],[-7.83,-52.82,null,null,-50],[-4.45,-51.79,null,null,-50],[0.87,-50.42,null,null,-50],[-10.95,-47.86,null,null,-50],[-38.52,-50.15,null,null,-50],[-42.27,-54.98,null,null,-50],[-46.36,-61.27,null,null,-53.88],[-63.79,-69.28,null,null,-65.4]],"18":[[12.16,-62.4,null,null,-50],[14.82,-62.22,null,null,-50],[17.45,-61.41,null,null,-50],[20.05,-61.13,null,null,-50],[28.15,-60.38,null,null,-50],[39.75,-58.73,null,null,-50],[10.39,-58.72,null,null,-50],[-18.56,-61.33,null,null,-50],[-23.91,-67.16,null,null,-53.88],[-37.52,-74.17,null,null,-65.37]],"19":[[38.67,-73.23,null,null,-50],[40.15,-72.56,null,null,-50],[42.05,-72.45,null,null,-50],[44.11,-72.33,null,null,-50],[49.45,-71.99,null,null,-50],[61.49,-71.27,null,null,-50],[59.12,-71.1,null,null,-50],[28.36,-71.3,null,null,-50],[-1.38,-74.8,null,null,-53.88],[-11.2,-81.11,null,null,-65.37]],"20":[[63.83,-85.39,null,null,-50],[64.82,-85.36,null,null,-50],[65.89,-85.34,null,null,-50],[67.11,-85.31,null,null,-50],[70.32,-85.22,null,null,-50],[77.19,-85.04,null,null,-50],[79.06,-85.01,null,null,-50],[75.59,-84.94,null,null,-50],[43.8,-85.95,null,null,-53.88],[15.11,-90.05,null,null,-65.21]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,-50],[-24.9,10.49,0.22,null,-50],[-20.54,12.98,7.12,null,-50],[-16.11,16.11,13.99,null,-50],[-14.52,18.89,19.08,null,-50],[-47.25,16.34,-17.89,null,-50],[-50.91,9.39,-31.26,null,-50],[-53.9,-0.08,-45.21,null,-50],[-57.23,-13.27,-61.28,null,-53.56],[-77.1,-32.49,-104.82,null,-65.53]],"13":[[-29.08,4.76,-6.42,null,-50],[-25.02,7.49,0,null,-50],[-20.63,10.47,6.84,null,-50],[-15.97,13.79,13.93,null,-50],[-14.69,16.38,18.83,null,-50],[-47.39,11.96,-18.17,null,-50],[-51.04,5.16,-31.56,null,-50],[-54,-3.42,-44.48,null,-50],[-57.51,-16.88,-61.99,null,-53.72],[-77.08,-35.05,-104.8,null,-65.53]],"14":[[-29.07,2.32,-6.49,null,-50],[-24.99,5.14,-0.15,null,-50],[-20.4,8.31,6.88,null,-50],[-15.93,11.62,13.81,null,-50],[-14.65,14.12,18.7,null,-50],[-47.36,7.55,-18.42,null,-50],[-51,1.58,-30.63,null,-50],[-54.15,-7.32,-44.83,null,-50],[-57.5,-20.14,-62.05,null,-53.72],[-77.07,-37.6,-104.86,null,-65.53]],"15":[[-29.04,-0.06,-6.89,null,-50],[-24.76,2.93,-0.36,null,-50],[-20.36,6.11,6.54,null,-50],[-15.89,9.52,13.49,null,-50],[-14.62,11.94,18.39,null,-50],[-47.32,3.55,-17.89,null,-50],[-51.15,-2.89,-31.53,null,-50],[-54.14,-11.25,-45.26,null,-50],[-57.49,-23.44,-62.31,null,-53.72],[-77.05,-40.24,-105.15,null,-65.53]],"16":[[-28.81,-2.17,-7.16,null,-50],[-24.72,0.8,-0.78,null,-50],[-20.32,4.08,6.14,null,-50],[-15.85,7.58,13.13,null,-50],[-14.58,10.29,18.83,null,-50],[-47.47,-0.9,-18.58,null,-50],[-51.14,-7.01,-31.79,null,-50],[-54.13,-15.18,-45.72,null,-50],[-57.48,-26.86,-62.88,null,-53.72],[-77.03,-42.87,-105.54,null,-65.53]],"17":[[-14.93,0.13,-0.29,null,-50],[-11.32,3.05,5.87,null,-50],[-7.34,6.3,12.6,null,-50],[-3.71,9.98,19.96,null,-50],[1.24,13.09,26.17,null,-50],[-10.43,5.48,-0.83,null,-50],[-38.29,-7.22,-25.26,null,-50],[-42.12,-14.74,-39.4,null,-50],[-46.34,-25.52,-57.09,null,-53.72],[-64.13,-43.58,-99.14,null,-65.53]],"18":[[12.44,6.34,12.13,null,-50],[15.14,9.06,17.9,null,-50],[18.07,12.48,24.96,null,-50],[20.36,15.24,30.47,null,-50],[28.1,19.23,38.46,null,-50],[40.16,17.27,22.53,null,-50],[10.79,4.12,-2.77,null,-50],[-18.31,-9.95,-28.77,null,-50],[-24.1,-20.72,-46.83,null,-53.72],[-38.02,-37.6,-87.27,null,-65.53]],"19":[[38.91,12.31,24.07,null,-50],[40.69,15.24,30.26,null,-50],[42.27,17.73,35.46,null,-50],[44.33,20.66,41.32,null,-50],[49.43,24.04,48.08,null,-50],[61.56,22.17,32.09,null,-50],[59.6,15.43,19.59,null,-50],[28.74,0.76,-7.19,null,-50],[-1.6,-15.64,-36.82,null,-53.72],[-11.81,-31.58,-75.46,null,-65.53]],"20":[[64.28,18.31,36.11,null,-50],[64.96,20.39,40.54,null,-50],[66.02,22.98,45.96,null,-50],[67.24,25.73,51.46,null,-50],[70.29,28.65,57.29,null,-50],[77.31,25.49,38.54,null,-50],[79.08,19.45,27.83,null,-50],[75.94,11.42,13.96,null,-50],[43.88,-5.36,-16.42,null,-53.72],[14.39,-25.69,-63.82,null,-65.53]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[null,-11.42,-58.42,-8.09,-50],[null,-8.19,-50.28,-1.12,-50],[null,-4.64,-41.45,6.97,-50],[null,-0.53,-31.65,17.27,-50],[null,1.49,-29.7,23.65,-50],[null,-8.98,-95.06,0.78,-50],[null,-15.74,-102.32,-17.47,-50],[null,-23.84,-108.21,-36.51,-50],[null,-34.28,-115.57,-59.87,-53.88],[null,-48.59,-154.13,-90.35,-65.53]],"3":[[null,-14.18,-56.23,-13.27,-50],[null,-10.83,-48.09,-5.1,-50],[null,-6.83,-38.54,4.85,-50],[null,-2.82,-29.58,14.75,-50],[null,-0.8,-26.98,20.81,-50],[null,-15.48,-89.18,-5.28,-50],[null,-21.98,-100.19,-23.01,-50],[null,-29.58,-106.92,-41.35,-50],[null,-39.03,-113.8,-64.17,-53.88],[null,-52.36,-152.14,-93.73,-65.53]],"4":[[null,-2.01,-20,-16.35,-50],[null,1.11,-12.73,-8.08,-50],[null,4.79,-4.92,0.69,-50],[null,8.33,2.71,10.05,-50],[null,12.47,10.44,15.45,-50],[null,8.72,-17.4,-13.57,-50],[null,-5.91,-45.07,-29,-50],[null,-21.09,-71.85,-46.8,-50],[null,-30.71,-84.48,-68.83,-53.88],[null,-44.76,-118.05,-97.43,-65.53]],"5":[[null,18.87,37.23,-18.79,-50],[null,21.31,42.41,-10.84,-50],[null,24.01,48.02,-2,-50],[null,26.94,53.89,7.1,-50],[null,29.92,59.84,12.24,-50],[null,26.06,40.43,-20.13,-50],[null,20.03,29.39,-35.51,-50],[null,11.77,15.03,-52.88,-50],[null,-5.28,-16.02,-73.96,-53.88],[null,-25.44,-62.71,-101.41,-65.53]],"6":[[-28.77,-25.38,null,-19.8,-50],[-24.62,-23.33,null,-10.68,-50],[-20.19,-21.11,null,-0.83,-50],[-15.73,-18.99,null,9.17,-50],[-15.42,-17.49,null,13.52,-50],[-47.84,-22.06,null,-25.27,-50],[-51.5,-27.9,null,-40,-50],[-54.48,-34.67,null,-56.86,-50],[-57.9,-42.92,null,-77.56,-53.88],[-76.62,-55.52,null,-104.4,-65.53]],"7":[[-28.86,-36.91,null,-12.02,-50],[-24.72,-35.52,null,-3.58,-50],[-20.32,-34.1,null,5.82,-50],[-16.51,-33.05,null,14.13,-50],[-15.57,-31.22,null,23.16,-50],[-47.98,-33.23,null,-4.99,-50],[-51.62,-37.79,null,-39.14,-50],[-54.65,-43.8,null,-55.59,-50],[-57.23,-51.47,null,-74.33,-53.88],[-76.75,-61.94,null,-104.68,-65.53]],"8":[[-28.96,-46.83,null,8.16,-50],[-24.85,-46.15,null,15.38,-50],[-21.11,-45.66,null,22.45,-50],[-16.68,-44.97,null,30.44,-50],[-15.7,-42.57,null,40.78,-50],[-48.09,-40.92,null,32.2,-50],[-51.79,-45.38,null,-2.84,-50],[-53.98,-50.59,null,-39.17,-50],[-57.35,-57.13,null,-61.08,-53.88],[-76.88,-66.42,null,-88.69,-65.53]],"9":[[12.47,-62.32,null,19.69,-50],[14.51,-62.28,null,25.14,-50],[17.45,-61.41,null,32.05,-50],[20.05,-61.13,null,39.33,-50],[28.12,-60.38,null,46.47,-50],[39.93,-58.71,null,36.93,-50],[9.91,-58.74,null,23.24,-50],[-18.57,-61.35,null,-8.14,-50],[-23.59,-67.18,null,-43.27,-53.88],[-37.52,-74.19,null,-70.56,-65.53]],"10":[[63.83,-85.39,null,35.54,-50],[64.82,-85.36,null,40.28,-50],[65.89,-85.34,null,45.37,-50],[67.11,-85.31,null,50.84,-50],[70.32,-85.22,null,56.63,-50],[77.19,-85.04,null,50.92,-50],[79.06,-85.01,null,39.04,-50],[75.59,-84.94,null,22.69,-50],[43.8,-85.95,null,-10.76,-53.88],[15.11,-90.05,null,-50.39,-65.21]],"11":[[-28.94,8.36,-6.18,48.43,-50],[-24.9,10.49,0.22,53.08,-50],[-20.54,12.98,7.12,58.11,-50],[-16.11,16.11,13.99,63.16,-50],[-14.52,18.89,19.08,68.08,-50],[-47.25,16.34,-17.89,47.41,-50],[-50.91,9.39,-31.26,35.95,-50],[-53.9,-0.08,-45.21,23.76,-50],[-57.23,-13.27,-61.28,2.82,-53.56],[-77.1,-32.49,-104.82,-53.72,-65.53]]}}},"online_noresa":{"edge":0.00402,"cells":{"hard":{"4":["C","C","C","C","C","C","C","C","C","C"],"5":["C","C","C","C","C","C","C","C","C","C"],"6":["C","C","C","C","C","C","C","C","C","C"],"7":["C","C","C","C","C","C","C","C","C","C"],"8":["C","C","C","C","C","C","C","C","C","C"],"9":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"10":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"11":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C"],"12":["C","C","S","S","S","C","C","C","C","C"],"13":["S","S","S","S","S","C","C","C","C","C"],"14":["S","S","S","S","S","C","C","C","C","C"],"15":["S","S","S","S","S","C","C","C","C","C"],"16":["S","S","S","S","S","C","C","C","C","C"],"17":["S","S","S","S","S","S","S","S","S","S"],"18":["S","S","S","S","S","S","S","S","S","S"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"soft":{"12":["C","C","C","C","R/C","C","C","C","C","C"],"13":["C","C","C","R/C","R/C","C","C","C","C","C"],"14":["C","C","C","R/C","R/C","C","C","C","C","C"],"15":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"16":["C","C","R/C","R/C","R/C","C","C","C","C","C"],"17":["C","R/C","R/C","R/C","R/C","C","C","C","C","C"],"18":["S","R/S","R/S","R/S","R/S","S","S","C","C","C"],"19":["S","S","S","S","S","S","S","S","S","S"],"20":["S","S","S","S","S","S","S","S","S","S"],"21":["S","S","S","S","S","S","S","S","S","S"]},"pair":{"2":["D","D","D","D","D","D","C","C","C","C"],"3":["D","D","D","D","D","D","C","C","C","C"],"4":["C","C","C","D","D","C","C","C","C","C"],"5":["R/C","R/C","R/C","R/C","R/C","R/C","R/C","R/C","C","C"],"6":["D","D","D","D","D","C","C","C","C","C"],"7":["D","D","D","D","D","D","C","C","C","C"],"8":["D","D","D","D","D","D","D","D","D","D"],"9":["D","D","D","D","D","S","D","D","S","S"],"10":["S","S","S","S","S","S","S","S","S","S"],"11":["D","D","D","D","D","D","D","D","D","D"]}},"ev":{"hard":{"4":[[-29.21,-11.42,-58.42,null,null],[-25.14,-8.19,-50.28,null,null],[-20.72,-4.64,-41.45,null,null],[-15.82,-0.53,-31.65,null,null],[-14.85,1.49,-29.7,null,null],[-47.53,-8.98,-95.06,null,null],[-51.16,-15.74,-102.32,null,null],[-54.11,-23.84,-108.21,null,null],[-54.23,-28.75,-108.46,null,null],[-66.73,-25.41,-133.46,null,null]],"5":[[-29.2,-12.81,-58.41,null,null],[-25.11,-9.52,-50.22,null,null],[-20.49,-5.76,-40.98,null,null],[-15.78,-1.71,-31.56,null,null],[-14.81,0.26,-29.63,null,null],[-47.5,-12.02,-95,null,null],[-51.13,-18.76,-102.25,null,null],[-54.25,-26.62,-108.5,null,null],[-54.22,-31.28,-108.44,null,null],[-66.7,-28.06,-133.41,null,null]],"6":[[-29.17,-14.17,-56.19,null,null],[-24.88,-10.68,-47.69,null,null],[-20.45,-6.95,-38.88,null,null],[-15.74,-2.82,-29.61,null,null],[-14.78,-0.8,-26.99,null,null],[-47.47,-15.47,-89.17,null,null],[-51.27,-22.04,-100.54,null,null],[-54.24,-29.51,-106.61,null,null],[-54.21,-33.92,-106.54,null,null],[-66.68,-30.88,-130.56,null,null]],"7":[[-29.06,-10.91,-43.13,null,null],[-24.84,-7.55,-35.24,null,null],[-20.31,-3.8,-26.66,null,null],[-15.7,0.2,-18.21,null,null],[-14.74,3.56,-12.42,null,null],[-47.52,-6.88,-58.35,null,null],[-51.25,-21.29,-84.89,null,null],[-54.31,-28.7,-95.58,null,null],[-54.2,-32.05,-95.32,null,null],[-66.65,-31.37,-113.19,null,null]],"8":[[-28.96,-2.07,-19.77,null,null],[-24.85,1,-12.74,null,null],[-20.31,4.58,-5.08,null,null],[-15.72,8.06,2.43,null,null],[-14.92,12.07,9.93,null,null],[-47.63,8.44,-17.86,null,null],[-51.28,-5.93,-44.87,null,null],[-54.33,-21.16,-71.78,null,null],[-54.24,-25.03,-74.83,null,null],[-66.51,-20.08,-81.17,null,null]],"9":[[-28.97,7.68,6.97,null,null],[-24.78,10.62,13.16,null,null],[-20.29,13.68,19.8,null,null],[-15.84,16.8,26.32,null,null],[-14.99,20.23,32.97,null,null],[-47.65,17.62,11.61,null,null],[-51.35,10.15,-1.94,null,null],[-54.39,-5.2,-29.86,null,null],[-54.13,-15.26,-46.58,null,null],[-66.49,-6.77,-43.2,null,null]],"10":[[-29.02,18.71,36.9,null,null],[-24.84,21.16,42.1,null,null],[-20.46,23.74,47.47,null,null],[-16.02,26.46,52.91,null,null],[-15.17,29.27,58.54,null,null],[-47.72,26.04,40.08,null,null],[-51.42,20.06,29.14,null,null],[-54.33,11.78,14.85,null,null],[-54.06,2.61,-0.69,null,null],[-66.47,8.07,-1.18,null,null]],"11":[[-28.98,24.29,48.03,null,null],[-24.9,26.48,52.74,null,null],[-20.52,28.9,57.81,null,null],[-16.07,31.45,62.9,null,null],[-15.19,33.75,67.5,null,null],[-47.79,29.28,46.44,null,null],[-51.38,22.95,34.9,null,null],[-54.31,15.72,22.69,null,null],[-54.05,11.91,17.86,null,null],[-66.5,14.65,12.05,null,null]],"12":[[-29.3,-25.34,-50.68,null,null],[-25.23,-23.38,-46.75,null,null],[-20.84,-21.26,-42.52,null,null],[-16.3,-19.15,-38.3,null,null],[-15.33,-17.15,-34.3,null,null],[-47.67,-21.52,-51.19,null,null],[-51.28,-27.47,-62.37,null,null],[-54.22,-34.35,-74.52,null,null],[-54.05,-37.76,-79.17,null,null],[-66.76,-35.02,-82.76,null,null]],"13":[[-29.27,-30.8,-61.6,null,null],[-25.17,-29.15,-58.3,null,null],[-20.7,-27.39,-54.77,null,null],[-16.27,-25.67,-51.33,null,null],[-15.35,-23.77,-47.53,null,null],[-47.68,-27.22,-59.44,null,null],[-51.29,-32.74,-70.04,null,null],[-54.31,-38.53,-80.47,null,null],[-54.05,-42.24,-86.3,null,null],[-66.71,-39.69,-87.92,null,null]],"14":[[-29.29,-36.26,-72.52,null,null],[-25.11,-34.96,-69.91,null,null],[-20.75,-33.57,-67.15,null,null],[-16.27,-32.17,-64.34,null,null],[-15.37,-30.35,-60.69,null,null],[-47.66,-32.54,-67.72,null,null],[-51.35,-37.04,-76.44,null,null],[-54.27,-42.92,-87.46,null,null],[-54.07,-46.35,-93.31,null,null],[-66.73,-44,-93.08,null,null]],"15":[[-29.15,-41.82,-83.65,null,null],[-25.1,-40.86,-81.73,null,null],[-20.75,-39.81,-79.62,null,null],[-16.33,-38.77,-77.54,null,null],[-15.42,-37,-74,null,null],[-47.77,-36.85,-74.69,null,null],[-51.37,-41.63,-84.14,null,null],[-54.29,-47.16,-94.84,null,null],[-54.02,-50.33,-100.68,null,null],[-66.69,-48.11,-98.43,null,null]],"16":[[-29.25,-46.96,-93.93,null,null],[-25.21,-46.31,-92.63,null,null],[-20.8,-45.57,-91.14,null,null],[-16.41,-44.88,-89.76,null,null],[-15.7,-42.57,-85.14,null,null],[-47.8,-40.93,-81.86,null,null],[-51.37,-45.36,-90.72,null,null],[-54.35,-50.48,-100.97,null,null],[-54.08,-53.47,-106.94,null,null],[-66.58,-51.47,-102.94,null,null]],"17":[[-15.28,-53.61,-107.22,null,null],[-11.73,-53.23,-106.46,null,null],[-7.83,-52.82,-105.64,null,null],[-4.45,-51.79,-103.58,null,null],[0.87,-50.42,-100.84,null,null],[-10.95,-47.86,-95.72,null,null],[-38.52,-50.15,-100.29,null,null],[-42.27,-54.98,-109.96,null,null],[-41.85,-58,-116.01,null,null],[-47.67,-55.59,-111.19,null,null]],"18":[[12.16,-62.4,-124.8,null,null],[14.82,-62.22,-124.43,null,null],[17.45,-61.41,-122.82,null,null],[20.05,-61.13,-122.25,null,null],[28.15,-60.38,-120.76,null,null],[39.75,-58.73,-117.45,null,null],[10.39,-58.72,-117.44,null,null],[-18.56,-61.33,-122.66,null,null],[-17.5,-64.39,-128.78,null,null],[-9.78,-62.7,-125.4,null,null]],"19":[[38.67,-73.23,-146.47,null,null],[40.15,-72.56,-145.11,null,null],[42.05,-72.45,-144.9,null,null],[44.11,-72.33,-144.65,null,null],[49.45,-71.99,-143.99,null,null],[61.49,-71.27,-142.55,null,null],[59.12,-71.1,-142.2,null,null],[28.36,-71.3,-142.6,null,null],[6.92,-72.67,-145.35,null,null],[28.22,-72.72,-145.45,null,null]],"20":[[63.83,-85.39,-170.77,null,null],[64.82,-85.36,-170.72,null,null],[65.89,-85.34,-170.67,null,null],[67.11,-85.31,-170.62,null,null],[70.32,-85.22,-170.44,null,null],[77.19,-85.04,-170.09,null,null],[79.06,-85.01,-170.02,null,null],[75.59,-84.94,-169.88,null,null],[55.91,-84.76,-169.53,null,null],[65.44,-85.69,-171.39,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"soft":{"12":[[-28.94,8.36,-6.18,null,null],[-24.9,10.49,0.22,null,null],[-20.54,12.98,7.12,null,null],[-16.11,16.11,13.99,null,null],[-14.52,18.89,19.08,null,null],[-47.25,16.34,-17.89,null,null],[-50.91,9.39,-31.26,null,null],[-53.9,-0.08,-45.21,null,null],[-53.95,-6.62,-50.65,null,null],[-66.78,-2.06,-61.92,null,null]],"13":[[-29.08,4.76,-6.42,null,null],[-25.02,7.49,0,null,null],[-20.63,10.47,6.84,null,null],[-15.97,13.79,13.93,null,null],[-14.69,16.38,18.83,null,null],[-47.39,11.96,-18.17,null,null],[-51.04,5.16,-31.56,null,null],[-54,-3.42,-44.48,null,null],[-54.09,-10.19,-50.89,null,null],[-66.75,-5.78,-61.9,null,null]],"14":[[-29.07,2.32,-6.49,null,null],[-24.99,5.14,-0.15,null,null],[-20.4,8.31,6.88,null,null],[-15.93,11.62,13.81,null,null],[-14.65,14.12,18.7,null,null],[-47.36,7.55,-18.42,null,null],[-51,1.58,-30.63,null,null],[-54.15,-7.32,-44.83,null,null],[-54.08,-13.72,-50.95,null,null],[-66.73,-9.48,-61.98,null,null]],"15":[[-29.04,-0.06,-6.89,null,null],[-24.76,2.93,-0.36,null,null],[-20.36,6.11,6.54,null,null],[-15.89,9.52,13.49,null,null],[-14.62,11.94,18.39,null,null],[-47.32,3.55,-17.89,null,null],[-51.15,-2.89,-31.53,null,null],[-54.14,-11.25,-45.26,null,null],[-54.07,-17.28,-51.24,null,null],[-66.7,-13.3,-62.4,null,null]],"16":[[-28.81,-2.17,-7.16,null,null],[-24.72,0.8,-0.78,null,null],[-20.32,4.08,6.14,null,null],[-15.85,7.58,13.13,null,null],[-14.58,10.29,18.83,null,null],[-47.47,-0.9,-18.58,null,null],[-51.14,-7.01,-31.79,null,null],[-54.13,-15.18,-45.72,null,null],[-54.06,-20.97,-51.86,null,null],[-66.67,-17.12,-62.97,null,null]],"17":[[-14.93,0.13,-0.29,null,null],[-11.32,3.05,5.87,null,null],[-7.34,6.3,12.6,null,null],[-3.71,9.98,19.96,null,null],[1.24,13.09,26.17,null,null],[-10.43,5.48,-0.83,null,null],[-38.29,-7.22,-25.26,null,null],[-42.12,-14.74,-39.4,null,null],[-42.03,-19.53,-45.6,null,null],[-47.97,-18.15,-53.68,null,null]],"18":[[12.44,6.34,12.13,null,null],[15.14,9.06,17.9,null,null],[18.07,12.48,24.96,null,null],[20.36,15.24,30.47,null,null],[28.1,19.23,38.46,null,null],[40.16,17.27,22.53,null,null],[10.79,4.12,-2.77,null,null],[-18.31,-9.95,-28.77,null,null],[-18,-14.35,-34.51,null,null],[-10.08,-9.47,-36.46,null,null]],"19":[[38.91,12.31,24.07,null,null],[40.69,15.24,30.26,null,null],[42.27,17.73,35.46,null,null],[44.33,20.66,41.32,null,null],[49.43,24.04,48.08,null,null],[61.56,22.17,32.09,null,null],[59.6,15.43,19.59,null,null],[28.74,0.76,-7.19,null,null],[6.31,-8.85,-23.7,null,null],[27.94,-0.74,-19.33,null,null]],"20":[[64.28,18.31,36.11,null,null],[64.96,20.39,40.54,null,null],[66.02,22.98,45.96,null,null],[67.24,25.73,51.46,null,null],[70.29,28.65,57.29,null,null],[77.31,25.49,38.54,null,null],[79.08,19.45,27.83,null,null],[75.94,11.42,13.96,null,null],[55.45,2.25,-1.66,null,null],[65.94,7.8,-2.44,null,null]],"21":[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]]},"pair":{"2":[[-29.21,-11.42,-58.42,-8.09,null],[-25.14,-8.19,-50.28,-1.12,null],[-20.72,-4.64,-41.45,6.97,null],[-15.82,-0.53,-31.65,17.3,null],[-14.85,1.49,-29.7,24.08,null],[-47.53,-8.98,-95.06,0.78,null],[-51.16,-15.74,-102.32,-17.47,null],[-54.11,-23.84,-108.21,-36.51,null],[-54.23,-28.75,-108.46,-47.14,null],[-66.73,-25.41,-133.46,-40.93,null]],"3":[[-29.2,-14.18,-56.23,-13.27,null],[-25.08,-10.83,-48.09,-5.1,null],[-20.26,-6.83,-38.54,4.85,null],[-15.74,-2.82,-29.58,15.16,null],[-14.78,-0.8,-26.98,21.63,null],[-47.47,-15.48,-89.18,-5.28,null],[-51.09,-21.98,-100.19,-23.01,null],[-54.39,-29.58,-106.92,-41.35,null],[-54.21,-33.9,-106.54,-51.79,null],[-66.68,-30.89,-130.56,-45.83,null]],"4":[[-29.14,-2.01,-20,-16.35,null],[-24.62,1.11,-12.73,-8.08,null],[-20.17,4.79,-4.92,0.74,null],[-15.66,8.33,2.71,10.76,null],[-14.71,12.47,10.44,16.58,null],[-47.4,8.72,-17.4,-13.57,null],[-51.38,-5.91,-45.07,-29,null],[-54.38,-21.09,-71.85,-46.8,null],[-54.19,-24.87,-74.75,-56.84,null],[-66.62,-19.86,-81.11,-51.21,null]],"5":[[-28.67,18.87,37.23,-18.79,null],[-24.53,21.31,42.41,-10.84,null],[-20.09,24.01,48.02,-1.71,null],[-15.59,26.94,53.89,7.95,null],[-14.64,29.92,59.84,13.53,null],[-47.69,26.06,40.43,-20.13,null],[-51.37,20.03,29.39,-35.51,null],[-54.36,11.77,15.03,-52.88,null],[-54.17,2.7,-0.52,-62.4,null],[-66.57,8.16,-0.83,-56.97,null]],"6":[[-28.77,-25.38,-50.76,-19.8,null],[-24.62,-23.33,-46.66,-10.12,null],[-20.19,-21.11,-42.23,0.37,null],[-15.73,-18.99,-37.98,11.04,null],[-15.42,-17.49,-34.97,15.87,null],[-47.84,-22.06,-52.19,-25.27,null],[-51.5,-27.9,-63.12,-40,null],[-54.48,-34.67,-75.04,-56.86,null],[-54.35,-38.11,-79.76,-66.33,null],[-66.08,-35.47,-82.99,-61.32,null]],"7":[[-28.86,-36.91,-73.82,-12,null],[-24.72,-35.52,-71.04,-2.99,null],[-20.32,-34.1,-68.21,7.16,null],[-16.51,-33.05,-66.09,16,null],[-15.57,-31.22,-62.43,25.03,null],[-47.98,-33.23,-69.37,-4.99,null],[-51.62,-37.79,-78.18,-39.14,null],[-54.65,-43.8,-89.47,-55.59,null],[-53.63,-47.39,-95.34,-62.79,null],[-66.27,-44.79,-94.67,-61.72,null]],"8":[[-28.96,-46.83,-93.66,8.16,null],[-24.85,-46.15,-92.3,15.38,null],[-21.11,-45.66,-91.32,22.45,null],[-16.68,-44.97,-89.94,30.44,null],[-15.7,-42.57,-85.15,40.78,null],[-48.09,-40.92,-81.83,32.2,null],[-51.79,-45.38,-90.75,-2.84,null],[-53.98,-50.59,-101.18,-39.17,null],[-53.76,-53.52,-107.04,-47.62,null],[-66.46,-51.29,-102.57,-36.4,null]],"9":[[12.47,-62.32,-124.64,19.69,null],[14.51,-62.28,-124.55,25.14,null],[17.45,-61.41,-122.82,32.05,null],[20.05,-61.13,-122.25,39.33,null],[28.12,-60.38,-120.76,46.47,null],[39.93,-58.71,-117.42,36.93,null],[9.91,-58.74,-117.48,23.24,null],[-18.57,-61.35,-122.7,-8.14,null],[-17.15,-64.41,-128.83,-29.22,null],[-9.36,-62.56,-125.11,-12.22,null]],"10":[[63.83,-85.39,-170.77,35.54,null],[64.82,-85.36,-170.72,40.28,null],[65.89,-85.34,-170.67,45.37,null],[67.11,-85.31,-170.62,50.84,null],[70.32,-85.22,-170.44,56.63,null],[77.19,-85.04,-170.09,50.92,null],[79.06,-85.01,-170.02,39.04,null],[75.59,-84.94,-169.88,22.69,null],[55.91,-84.76,-169.53,5.18,null],[65.44,-85.69,-171.39,15.02,null]],"11":[[-28.94,8.36,-6.18,48.43,null],[-24.9,10.49,0.22,53.08,null],[-20.54,12.98,7.12,58.11,null],[-16.11,16.11,13.99,63.16,null],[-14.52,18.89,19.08,68.08,null],[-47.25,16.34,-17.89,47.41,null],[-50.91,9.39,-31.26,35.95,null],[-53.9,-0.08,-45.21,23.76,null],[-53.95,-6.62,-50.65,18.37,null],[-66.78,-2.06,-61.92,12.21,null]]}}}};
 // TABLES-END
 
 // CORE-START
@@ -616,7 +642,7 @@ const UP_VALUES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 // Regole dei due profili. Le note spiegano da dove viene ogni scelta.
 const PROFILES = {
   venezia: {
-    id: 'venezia', name: 'Venezia / Italia', decks: 6,
+    id: 'venezia', tableKey: 'venezia', name: 'Venezia / Italia', decks: 6,
     hole: false,            // il banco riceve la seconda carta solo dopo i giocatori
     surrender: false,       // la resa non esiste
     mustHitLow: true,       // obbligo di chiedere carta con totale 11 o meno
@@ -627,11 +653,21 @@ const PROFILES = {
     bjLossAll: true         // assunzione: col blackjack del banco si perde tutto (anche raddoppi e divisioni)
   },
   online: {
-    id: 'online', name: 'Online / estero', decks: 6,
+    id: 'online', tableKey: 'online', name: 'Online / estero', decks: 6,
     hole: true, surrender: true, mustHitLow: false, splitByRank: false,
     doubleFirst: 'any', doubleAfterSplit: 'any', maxHands: 4, bjLossAll: false
   }
 };
+
+// Profilo con l'interruttore "Resa": Venezia di base senza resa, online di base con resa tardiva.
+// A Venezia, con la resa accesa, si sceglie prima che il banco prenda la seconda carta (resa "anticipata" per forza di cose).
+function makeProfile(id, resa) {
+  const p = Object.assign({}, PROFILES[id]);
+  p.surrender = !!resa;
+  p.tableKey = id === 'venezia' ? (resa ? 'venezia_resa' : 'venezia') : (resa ? 'online' : 'online_noresa');
+  return p;
+}
+const TABLE_KEYS = ['venezia', 'venezia_resa', 'online', 'online_noresa'];
 
 function cardValue(rank) {
   if (rank === 'A') return 11;
@@ -706,7 +742,7 @@ function trueCount(running, cardsLeft) {
 function insuranceAdvice(tc) { return tc >= 3; }
 
 // ---------- strategia ----------
-function tableOf(P) { return TABLES[P.id]; }
+function tableOf(P) { return TABLES[P.tableKey]; }
 function codeOf(P, kind, key, up) {
   const t = tableOf(P).cells[kind][key];
   return t ? t[up - 2] : null;
@@ -740,7 +776,8 @@ function bestMove(P, cards, up, ctx) {
   return { action: act, cell: cell, code: code, fallback: fallback };
 }
 // Decisione "ovvia"? (non conta nella percentuale di scelte giuste)
-function isObvious(kind, key) {
+function isObvious(kind, key, code) {
+  if (code && /^[ARD]/.test(code)) return false; // raddoppio, resa e divisione non sono mai "ovvi"
   if (kind === 'hard') return key <= 8 || key >= 17;
   if (kind === 'soft') return key >= 19;
   return false;
@@ -886,12 +923,14 @@ function actSurrender(r) {
   advance(r); return r;
 }
 function dealerNeedsToPlay(r) {
-  if (!r.P.hole) return true; // a Venezia il banco completa sempre la mano (regola 13 del regolamento)
+  // a Venezia il banco prende sempre la seconda carta (regola 13: completa la mano; se ti sei arreso non pesca oltre, ma la seconda carta serve: col blackjack la resa non vale)
+  if (!r.P.hole) return r.dealer.length < 2 || r.hands.some(function (h) { return !h.surrendered; });
   return r.hands.some(function (h) { return !h.surrendered && handValue(h.cards).total <= 21; });
 }
 // Un passo del banco. Restituisce 'reveal' (scopre la carta), 'draw' (pesca) o null quando ha finito (e chiude la mano).
 function dealerStep(r) {
   if (r.phase !== 'dealer') return null;
+  if (!r.P.hole && !dealerNeedsToPlay(r)) { finalize(r); return null; }
   if (!r.holeShown) {
     r.holeShown = true;
     if (!r.P.hole) { r.dealer.push(r.draw()); return 'draw'; }
@@ -911,7 +950,7 @@ function finalize(r) {
   r.results = r.hands.map(function (h) {
     const hv = handValue(h.cards), p = hv.total;
     let res, n;
-    if (h.surrendered) { res = 'surrender'; n = -h.bet / 2; }
+    if (h.surrendered) { if (dBJ) { res = 'lose'; n = -h.bet; } else { res = 'surrender'; n = -h.bet / 2; } } // col blackjack del banco la resa non vale (solo Venezia: online il blackjack si controlla prima)
     else if (isNatural(r, h)) { if (dBJ) { res = 'push'; n = 0; } else { res = 'blackjack'; n = h.bet * 1.5; } }
     else if (p > 21) { res = 'lose'; n = -h.bet; }
     else if (dBJ) { res = 'lose'; n = -h.bet; }
@@ -1014,7 +1053,8 @@ function explainBody(P, cards, upRank, rec, L, whyDouble) {
       else parts.push('Hai due ' + nameOfPair(v) + ' (' + t + ' in tutto) e il banco mostra ' + d + '. Contro questa carta il banco finisce spesso a 17 o sballa, e due mani che partono da ' + nameOfPair(v) + ' rendono più di un solo ' + t + ': dividi.');
     } else {
       // pair non diviso: spiega perché
-      if (v === 10) parts.push('Hai 20 con due carte da 10: è già quasi imbattibile. Dividere rovina una mano fortissima: stai.');
+      if (act === 'surrender') parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. Giocare questa mano, dividendo o no, costa in media più di mezza puntata. Arrendersi costa mezza puntata: è la mossa che perde meno. Si può fare solo come primissima mossa' + (venezia ? (noHole ? '. Attenzione: senza carta coperta, se il banco fa blackjack la resa non vale e perdi tutta la puntata' : '') : '') + '.');
+      else if (v === 10) parts.push('Hai 20 con due carte da 10: è già quasi imbattibile. Dividere rovina una mano fortissima: stai.');
       else if (v === 9 && act === 'stand') parts.push(up === 7 ? 'Hai due 9, cioè 18, e il banco mostra un 7: probabilmente ha 17, quindi 18 già vince. Dividere rovina una buona mano: stai.' : 'Hai due 9, cioè 18, e il banco mostra ' + d + ': è una carta forte. Due mani da 9 contro questa carta perdono spesso entrambe: tieni il 18 e stai.');
       else if (v === 8 && act === 'hit') parts.push('Hai due 8, cioè 16, e il banco mostra ' + d + '. A Venezia contro un 10 o un Asso non si divide: metteresti due puntate contro un banco forte e, se il banco ha blackjack, le perderesti entrambe. Si gioca il 16 come mano normale: chiedi carta.');
       else if (v === 11 && act === 'hit') parts.push('Hai due Assi e il banco mostra un Asso. A Venezia non conviene dividere: metteresti due puntate in gioco e, se il banco ha blackjack, le perderesti entrambe. Si gioca come 12 morbido: chiedi carta.');
@@ -1030,7 +1070,9 @@ function explainBody(P, cards, upRank, rec, L, whyDouble) {
   }
 
   // ----- mani senza divisione -----
-  if (act === 'surrender') {
+  if (act === 'surrender' && venezia) {
+    parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. Arrendersi costa mezza puntata; giocare questa mano costa in media di più. Si può fare solo come primissima mossa, sulle prime due carte' + (noHole ? '. Attenzione: senza carta coperta, se il banco fa blackjack la resa non vale e perdi tutta la puntata' : '') + '.');
+  } else if (act === 'surrender') {
     parts.push('Hai ' + lbl + ' e il banco mostra ' + d + '. È una delle situazioni peggiori: chiedendo carta o stando perdi in media più di mezza puntata. Arrendersi costa esattamente metà puntata, quindi qui è la mossa che perde di meno. Si può fare solo come primissima mossa.');
   } else if (act === 'double') {
     if (cell.kind === 'hard') {
@@ -1050,8 +1092,8 @@ function explainBody(P, cards, upRank, rec, L, whyDouble) {
       parts.push('Hai 12 e il banco mostra ' + d + '. È una carta debole, ma con 12 sballi solo pescando un 10 o una figura (4 tipi di carta su 13). Il rischio è piccolo e 12 vale poco: qui conviene chiedere carta.');
     } else if (cell.kind === 'hard') {
       parts.push('Hai ' + t + ' e il banco mostra ' + d + ': è una carta forte, con buone probabilità il banco arriva a 17 o più. Fermarti a ' + t + ' perde quasi sempre, quindi conviene rischiare e chiedere carta.');
-      if (rec.code.charAt(0) === 'A' && rec.fallback) parts.push('Online si potrebbe anche arrendersi come prima mossa (costa metà puntata): ora che non è più possibile, si chiede carta.');
-      if (venezia) {
+      if (rec.code.charAt(0) === 'A' && rec.fallback) parts.push('Come prima mossa ci si potrebbe anche arrendere (costa metà puntata): ora che non è più possibile, si chiede carta.');
+      if (venezia && !P.surrender) {
         const on = codeOf(PROFILES.online, 'hard', t, up);
         if (on && on.charAt(0) === 'A') parts.push('Online qui ci si arrende (si perde metà puntata); a Venezia la resa non esiste, quindi si chiede carta.' + (noHole ? ' In più, senza carta coperta, il banco con ' + d + ' può ancora avere blackjack, e questo rende la mano ancora peggiore.' : ''));
       }
@@ -1272,7 +1314,7 @@ function computeProbs(counts, up, playerCards, peek) {
 // ---------- esame: scelta e costruzione delle mani ----------
 function allCells(P, filter) { // [{kind,key,up}]
   const out = [];
-  const T = TABLES[P.id].cells;
+  const T = TABLES[P.tableKey].cells;
   ['hard', 'soft', 'pair'].forEach(function (kind) {
     if (filter && filter !== 'all' && filter !== kind) return;
     Object.keys(T[kind]).forEach(function (k) {
@@ -1349,6 +1391,82 @@ function examLegal(P, cards) {
   const L = legalMoves(fake);
   return { hit: true, stand: L.stand, double: first && L.double, split: first && L.split, surrender: first && L.surrender, standReason: L.standReason };
 }
+
+// ---------- titoli delle caselle ----------
+function cellTitle(kind, key, up) {
+  const upn = up === 11 ? 'Asso' : String(up);
+  const h = kind === 'hard' ? 'Duro ' + key : kind === 'soft' ? 'Morbido ' + key + ' (A+' + (key - 11) + ')' : 'Coppia ' + (key === 11 ? 'A-A' : key + '-' + key);
+  return h + ' contro ' + upn;
+}
+
+// ---------- commenti sulle scelte (scheda Gioca) e silenzio (scheda Libero) ----------
+function qualityLine(dec, result) {
+  if (!dec.length) return '';
+  const allGood = dec.every(function (x) { return x; });
+  const many = dec.length > 1, won = result === 'win';
+  if (allGood) {
+    if (won) return (many ? 'Scelte giuste' : 'Scelta giusta') + ' e mano vinta: così si gioca.';
+    if (result === 'push') return (many ? 'Scelte giuste' : 'Scelta giusta') + '. Il pareggio dipende dalle carte.';
+    return (many ? 'Scelte giuste' : 'Scelta giusta') + ', ma a volte le carte vanno male: sul lungo periodo paga.';
+  }
+  if (won) return 'Hai vinto per fortuna: c\'era una scelta da evitare. Sul lungo periodo quella mossa fa perdere.';
+  if (result === 'push') return 'Pareggio, ma con una scelta da evitare: rivedi il consiglio qui sopra.';
+  return 'C\'era una scelta da evitare: con la mossa giusta avevi più possibilità.';
+}
+// In modalità libera nessuna riga sulla qualità delle scelte.
+function outcomeQualityLine(free, dec, result) { return free ? '' : qualityLine(dec, result); }
+// Riquadro "Scelta giusta/da evitare": in modalità libera non esiste (restituisce null).
+function decisionFeedback(free, P, cards, upRank, rec, L, chosen, whyDouble) {
+  if (free) return null;
+  const correct = rec.action === chosen;
+  return {
+    correct: correct,
+    head: correct ? 'Scelta giusta: ' + ACTION_NAME[chosen] + '.' : 'Scelta da evitare. La mossa giusta era: ' + ACTION_NAME[rec.action] + '.',
+    text: explainChoice(P, cards, upRank, rec, L, chosen, whyDouble)
+  };
+}
+
+// ---------- sessione di gioco libero ----------
+function newSession() {
+  return { ended: false, hands: 0, net: 0, total: 0, correct: 0, all: 0, allCorrect: 0, errors: [] };
+}
+function sessionAddHand(sess, net) {
+  sess.hands++; sess.net = Math.round((sess.net + net) * 100) / 100;
+}
+// d = { correct, obvious, err }: err = dati per rispiegare l'errore a fine sessione
+function sessionAddDecision(sess, d) {
+  sess.all++; if (d.correct) sess.allCorrect++;
+  if (!d.obvious) { sess.total++; if (d.correct) sess.correct++; }
+  if (!d.correct && d.err && sess.errors.length < 300) sess.errors.push(d.err);
+}
+// Dati minimi per rispiegare una scelta sbagliata più tardi (solo numeri e testo semplice: si salvano in localStorage).
+function makeErrorEntry(P, cards, upRank, rec, L, chosen, whyDouble) {
+  return {
+    p: P.tableKey, cards: cards.map(function (c) { return { rank: c.rank, suit: c.suit }; }), up: upRank, chosen: chosen, best: rec.action,
+    L: { hit: !!L.hit, stand: !!L.stand, double: !!L.double, split: !!L.split, surrender: !!L.surrender }, why: whyDouble || ''
+  };
+}
+function profileOfKey(key) {
+  return key === 'venezia_resa' ? makeProfile('venezia', true) : key === 'online_noresa' ? makeProfile('online', false) : PROFILES[key] || PROFILES.venezia;
+}
+// Riepilogo: mani, risultato, % di scelte giuste (solo non ovvie) e ogni errore con la spiegazione completa.
+function sessionSummary(sess) {
+  const errors = sess.errors.map(function (e) {
+    if (e.ins) {
+      const nome = e.nat ? 'Blackjack alla pari' : 'Assicurazione';
+      const fatto = e.take ? (e.nat ? 'hai preso l\'alla pari' : 'hai preso l\'assicurazione') : (e.nat ? 'hai aspettato il 3 a 2' : 'non ti sei assicurato');
+      const meglio = e.take ? (e.nat ? 'aspettare il 3 a 2' : 'niente assicurazione') : (e.nat ? 'alla pari' : 'assicurarti');
+      return { title: nome + ': ' + fatto + ', meglio ' + meglio, text: insuranceExplain(profileOfKey(e.p), null, e.tc, e.useCount, e.nat) };
+    }
+    const P = profileOfKey(e.p), cs = e.cards, up = cardValue(e.up);
+    const rec = bestMove(P, cs, up, { canDouble: e.L.double, canSplit: e.L.split, canSurrender: e.L.surrender });
+    return {
+      title: cellTitle(rec.cell.kind, rec.cell.key, up) + ': hai fatto ' + ACTION_NAME[e.chosen] + ', meglio ' + ACTION_NAME[rec.action],
+      text: explainChoice(P, cs, e.up, rec, e.L, e.chosen, e.why)
+    };
+  });
+  return { hands: sess.hands, net: sess.net, total: sess.total, correct: sess.correct, pct: sess.total ? Math.round(sess.correct / sess.total * 100) : null, errors: errors };
+}
 // CORE-END
 
 
@@ -1361,19 +1479,22 @@ function examLegal(P, cards) {
   const DELAY = 750;
   const KEY = 'bjAllenatore', SCHEMA = 1;
   const START_BANK = 1000, MIN_BET = 5, MAX_HISTORY = 1500;
-  const TAB_NAMES = ['gioca', 'saldo', 'esame', 'tabella', 'conta', 'regole'];
+  const TAB_NAMES = ['gioca', 'libero', 'saldo', 'esame', 'tabella', 'conta', 'regole'];
 
   // ---------- memoria del browser ----------
   function defaults() {
     return {
       v: SCHEMA, profile: 'venezia', csm: true, decks: 6, showProb: true, showCount: false, reminder: false,
       bankroll: START_BANK, lastBet: 10, history: [START_BANK],
-      stats: { venezia: { hands: 0, initial: 0, staked: 0, net: 0 }, online: { hands: 0, initial: 0, staked: 0, net: 0 } },
+      resa: { venezia: false, online: true },
+      stats: { venezia: emptyStat(), venezia_resa: emptyStat(), online: emptyStat(), online_noresa: emptyStat() },
       score: { total: 0, correct: 0, all: 0, allCorrect: 0, streak: 0, best: 0 },
-      errors: { venezia: {}, online: {} },
-      exam: { series: 0, bestRight: 0 }
+      errors: { venezia: {}, venezia_resa: {}, online: {}, online_noresa: {} },
+      exam: { series: 0, bestRight: 0 },
+      session: newSession()
     };
   }
+  function emptyStat() { return { hands: 0, initial: 0, staked: 0, net: 0 }; }
   let S = defaults();
   const num = function (x, d) { return typeof x === 'number' && isFinite(x) ? x : d; };
   function load() {
@@ -1390,20 +1511,30 @@ function examLegal(P, cards) {
       S.bankroll = Math.max(0, num(s.bankroll, START_BANK)); S.lastBet = Math.max(MIN_BET, num(s.lastBet, 10));
       if (Array.isArray(s.history) && s.history.length) S.history = s.history.filter(function (x) { return typeof x === 'number' && isFinite(x); }).slice(-MAX_HISTORY);
       if (!S.history.length) S.history = [S.bankroll];
-      ['venezia', 'online'].forEach(function (id) {
+      if (s.resa && typeof s.resa === 'object') { S.resa.venezia = !!s.resa.venezia; S.resa.online = s.resa.online !== false; }
+      TABLE_KEYS.forEach(function (id) {
         const t = s.stats && s.stats[id];
         if (t) S.stats[id] = { hands: num(t.hands, 0), initial: num(t.initial, 0), staked: num(t.staked, 0), net: num(t.net, 0) };
         const e = s.errors && s.errors[id];
         if (e && typeof e === 'object') Object.keys(e).forEach(function (k) { if (Array.isArray(e[k]) && e[k].length === 2) S.errors[id][k] = [num(e[k][0], 0), num(e[k][1], 0)]; });
       });
       if (s.score) S.score = { total: num(s.score.total, 0), correct: num(s.score.correct, 0), all: num(s.score.all, 0), allCorrect: num(s.score.allCorrect, 0), streak: num(s.score.streak, 0), best: num(s.score.best, 0) };
+      if (s.session && typeof s.session === 'object' && Array.isArray(s.session.errors)) {
+        const q = s.session;
+        S.session = { ended: !!q.ended, hands: num(q.hands, 0), net: num(q.net, 0), total: num(q.total, 0), correct: num(q.correct, 0), all: num(q.all, 0), allCorrect: num(q.allCorrect, 0),
+          errors: q.errors.filter(function (e) { return e && typeof e === 'object' && (e.ins || (Array.isArray(e.cards) && e.L)); }).slice(0, 300) };
+      }
       if (s.exam) S.exam = { series: num(s.exam.series, 0), bestRight: num(s.exam.bestRight, 0) };
     } catch (e) { S = defaults(); }
   }
   function save() {
     try { if (window.localStorage) window.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* memoria piena o bloccata: si va avanti */ }
   }
-  function curP() { return PROFILES[S.profile]; }
+  const profileCache = {};
+  function curP() {
+    const resa = !!S.resa[S.profile], key = S.profile + (resa ? ':r' : ':n');
+    return profileCache[key] || (profileCache[key] = makeProfile(S.profile, resa));
+  }
   function round2(x) { return Math.round(x * 100) / 100; }
 
   // ---------- scarpa e conteggio ----------
@@ -1428,6 +1559,8 @@ function examLegal(P, cards) {
   }
 
   // ---------- stato della partita ----------
+  let tabMode = 'gioca'; // 'gioca' (con commenti) o 'libero' (senza)
+  function freeNow() { return R && R.mode ? R.mode === 'libero' : tabMode === 'libero'; }
   let R = null, uiPhase = 'bet', bet = 10, shown = new Set(), decisions = [], mistakesThisRound = 0;
   let timers = [];
   function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
@@ -1523,6 +1656,7 @@ function examLegal(P, cards) {
       els.betShown.textContent = '';
     }
     renderBank();
+    renderFreeLine();
     renderDeckInfo();
     renderCount();
     setButtons();
@@ -1536,7 +1670,7 @@ function examLegal(P, cards) {
   }
   function renderCount() {
     const P = R ? R.P : curP();
-    if (!S.showCount) { els.countBox.hidden = true; return; }
+    if (!S.showCount || freeNow()) { els.countBox.hidden = true; return; }
     els.countBox.hidden = false;
     if (usesCsm(P)) {
       els.countBox.className = 'box note';
@@ -1625,7 +1759,7 @@ function examLegal(P, cards) {
   }
   function updateProbPanel() {
     const deciding = uiPhase === 'play' && R && R.phase === 'player' && curHand(R) && !curHand(R).done;
-    if (!S.showProb || !deciding) { els.probPanel.hidden = true; return; }
+    if (!S.showProb || !deciding || freeNow()) { els.probPanel.hidden = true; return; }
     const P = R.P, h = curHand(R), L = legalMoves(R);
     const up = cardValue(R.dealer[0].rank);
     const counts = unseenCounts(shoe, P.hole ? R.dealer[1] : null);
@@ -1643,8 +1777,7 @@ function examLegal(P, cards) {
 
   // ---------- messaggi di scelta ----------
   const MOVE_NAME = ACTION_NAME;
-  function showFeedback(correct, chosen, best, text) {
-    const head = correct ? 'Scelta giusta: ' + MOVE_NAME[chosen] + '.' : 'Scelta da evitare. La mossa giusta era: ' + MOVE_NAME[best] + '.';
+  function showFeedback(correct, head, text) {
     els.feedback.hidden = false;
     els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
     els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + text + '</p>';
@@ -1657,7 +1790,7 @@ function examLegal(P, cards) {
     try { el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: block || 'nearest' }); } catch (e) { /* vecchi browser */ }
   }
 
-  function recordDecision(P, cell, up, correct, obvious) {
+  function recordDecision(P, cell, up, correct, obvious, err) {
     const sc = S.score;
     sc.all++; if (correct) sc.allCorrect++;
     if (!obvious) {
@@ -1666,9 +1799,10 @@ function examLegal(P, cards) {
     }
     if (cell) {
       const k = cellKey(cell.kind, cell.key, up);
-      const e = S.errors[P.id][k] || (S.errors[P.id][k] = [0, 0]);
+      const e = S.errors[P.tableKey][k] || (S.errors[P.tableKey][k] = [0, 0]);
       e[0]++; if (!correct) e[1]++;
     }
+    if (R && R.mode === 'libero') sessionAddDecision(S.session, { correct: correct, obvious: obvious, err: err });
     decisions.push(correct);
     if (!correct) mistakesThisRound++;
     save();
@@ -1691,6 +1825,7 @@ function examLegal(P, cards) {
     prepareShoe(P);
     shown = new Set(); decisions = []; mistakesThisRound = 0;
     R = newRound(P, bet, round2(S.bankroll - bet), drawCard);
+    R.mode = tabMode;
     S.lastBet = bet; save();
     els.feedback.hidden = true; els.outcome.hidden = true;
     if (R.phase === 'insurance') {
@@ -1739,12 +1874,14 @@ function examLegal(P, cards) {
     const tc = currentTrueCount();
     const adviceYes = useCount && insuranceAdvice(tc);
     const correct = take === adviceYes;
-    recordDecision(R.P, null, 0, correct, false);
-    const head = correct
-      ? 'Scelta giusta: ' + (take ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.'
-      : 'Scelta da evitare. La mossa giusta era: ' + (adviceYes ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.';
-    els.feedback.hidden = false; els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
-    els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + insuranceExplain(R.P, shoe, tc, useCount, nat) + '</p>';
+    recordDecision(R.P, null, 0, correct, false, correct ? null : { ins: true, p: R.P.tableKey, take: take, nat: nat, useCount: useCount, tc: Math.round(tc * 10) / 10 });
+    if (!freeNow()) {
+      const head = correct
+        ? 'Scelta giusta: ' + (take ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.'
+        : 'Scelta da evitare. La mossa giusta era: ' + (adviceYes ? (nat ? 'alla pari' : 'assicurarti') : (nat ? 'aspettare il 3 a 2' : 'niente assicurazione')) + '.';
+      els.feedback.hidden = false; els.feedback.className = 'box ' + (correct ? 'good' : 'bad');
+      els.feedback.innerHTML = '<p class="verdict">' + head + '</p><p>' + insuranceExplain(R.P, shoe, tc, useCount, nat) + '</p>';
+    } else els.feedback.hidden = true;
     answerInsurance(R, take);
     uiPhase = 'wait';
     afterDealFromInsurance();
@@ -1758,11 +1895,12 @@ function examLegal(P, cards) {
     const hand = curHand(R), P = R.P, upRank = R.dealer[0].rank, up = cardValue(upRank);
     const rec = recommend(R);
     const correct = rec.action === action;
-    const obvious = isObvious(rec.cell.kind, rec.cell.key);
-    recordDecision(P, rec.cell, up, correct, obvious);
+    const obvious = isObvious(rec.cell.kind, rec.cell.key, rec.code);
+    const whyD = L.double ? '' : whyNot(R, 'double');
+    recordDecision(P, rec.cell, up, correct, obvious, correct ? null : makeErrorEntry(P, hand.cards, upRank, rec, L, action, whyD));
     const prefix = R.hands.length > 1 ? 'Mano ' + (R.active + 1) + ' di ' + R.hands.length + '. ' : '';
-    const text = explainChoice(P, hand.cards, upRank, rec, L, action, L.double ? '' : whyNot(R, 'double'));
-    showFeedback(correct, action, rec.action, prefix + text);
+    const fb = decisionFeedback(freeNow(), P, hand.cards, upRank, rec, L, action, whyD);
+    if (fb) showFeedback(fb.correct, fb.head, prefix + fb.text); else els.feedback.hidden = true;
     const name = handName();
     const activeBefore = R.active;
     if (action === 'hit') actHit(R);
@@ -1777,7 +1915,7 @@ function examLegal(P, cards) {
     if (action === 'hit') msg = name + 'peschi ' + cardText(last) + (hv.total > 21 ? ' e arrivi a ' + hv.total + ': sballato.' : hv.total === 21 ? ' e hai 21: ti fermi qui.' : '. Ora hai ' + hv.total + (hv.soft ? ' morbido' : '') + ': cosa fai?');
     else if (action === 'stand') msg = name + 'ti fermi a ' + hv.total + '.';
     else if (action === 'double') msg = name + 'raddoppi (puntata ' + fmtEur(hand.bet) + '), peschi ' + cardText(last) + ' e arrivi a ' + hv.total + (hv.total > 21 ? ': sballato.' : '.');
-    else if (action === 'surrender') msg = 'Ti arrendi: perdi metà puntata (' + fmtEur(hand.bet / 2) + ').';
+    else if (action === 'surrender') msg = 'Ti arrendi: perdi metà puntata (' + fmtEur(hand.bet / 2) + ').' + (P.hole ? '' : ' Il banco prende la seconda carta: se fa blackjack la resa non vale e perdi tutta la puntata.');
     else msg = (hand.cards[0].rank === 'A' ? 'Dividi gli Assi: ognuno riceve una sola carta.' : 'Dividi: ora giochi ' + R.hands.length + ' mani, una alla volta da sinistra.');
     say(msg);
 
@@ -1811,7 +1949,8 @@ function examLegal(P, cards) {
     if (!R) return;
     if (R.phase !== 'done') finalize(R);
     S.bankroll = Math.max(0, round2(S.bankroll + R.net));
-    const st = S.stats[R.P.id];
+    const st = S.stats[R.P.tableKey];
+    if (R.mode === 'libero') sessionAddHand(S.session, R.net);
     st.hands++; st.initial = round2(st.initial + R.bet); st.staked = round2(st.staked + R.staked); st.net = round2(st.net + R.net);
     S.history.push(S.bankroll);
     if (S.history.length > MAX_HISTORY) S.history = S.history.slice(-MAX_HISTORY);
@@ -1838,7 +1977,7 @@ function examLegal(P, cards) {
       else {
         title = 'Hai perso';
         if (p > 21) detail = 'Sei andato oltre 21 con ' + p + '.';
-        else if (dBJ) detail = h.doubled ? 'Il banco ha blackjack: perdi anche il raddoppio.' : 'Il banco ha blackjack.';
+        else if (dBJ) detail = h.surrendered ? 'Il banco ha blackjack: la resa non vale e perdi tutta la puntata.' : h.doubled ? 'Il banco ha blackjack: perdi anche il raddoppio.' : 'Il banco ha blackjack.';
         else detail = 'Il banco ha ' + d + ' contro il tuo ' + p + '.';
       }
       detail = '<p>' + detail + '</p>';
@@ -1856,26 +1995,12 @@ function examLegal(P, cards) {
     if (dBJ && P.bjLossAll && R.hands.some(function (h) { return h.doubled; }) || (dBJ && P.bjLossAll && R.hands.length > 1)) detail += '<p>A Venezia (nostra assunzione, vedi Regole) col blackjack del banco si perdono tutte le puntate, anche raddoppi e divisioni.</p>';
     if (R.insurance > 0) detail += '<p>Assicurazione: ' + (dBJ ? 'vinta ' + signedEur(2 * R.insurance) : 'persa ' + signedEur(-R.insurance)) + '.</p>';
     const overall = R.net > 0 ? 'win' : R.net < 0 ? 'lose' : 'push';
-    const q = qualityLine(decisions, overall);
+    const q = outcomeQualityLine(freeNow(), decisions, overall);
     els.outcome.hidden = false;
     els.outcome.className = 'box';
     els.outcome.innerHTML = '<p class="outcome-title">' + title + ' · ' + signedEur(R.net) + '</p>' + detail + (q ? '<p class="quality">' + q + '</p>' : '');
     bringIntoView(els.outcome);
   }
-  function qualityLine(dec, result) {
-    if (!dec.length) return '';
-    const allGood = dec.every(function (x) { return x; });
-    const many = dec.length > 1, won = result === 'win';
-    if (allGood) {
-      if (won) return (many ? 'Scelte giuste' : 'Scelta giusta') + ' e mano vinta: così si gioca.';
-      if (result === 'push') return (many ? 'Scelte giuste' : 'Scelta giusta') + '. Il pareggio dipende dalle carte.';
-      return (many ? 'Scelte giuste' : 'Scelta giusta') + ', ma a volte le carte vanno male: sul lungo periodo paga.';
-    }
-    if (won) return 'Hai vinto per fortuna: c\'era una scelta da evitare. Sul lungo periodo quella mossa fa perdere.';
-    if (result === 'push') return 'Pareggio, ma con una scelta da evitare: rivedi il consiglio qui sopra.';
-    return 'C\'era una scelta da evitare: con la mossa giusta avevi più possibilità.';
-  }
-
   // ---------- eventi del tavolo ----------
   document.querySelectorAll('.chip').forEach(function (b) {
     b.addEventListener('click', function () { const v = Number(b.dataset.chip); if (uiPhase === 'bet' && bet + v <= S.bankroll) { bet += v; renderBetPanel(); } });
@@ -1902,24 +2027,63 @@ function examLegal(P, cards) {
   $('btnRefill2').addEventListener('click', refill);
 
 
+  // ---------- scheda Libero ----------
+  function renderFreeLine() {
+    const el = $('freeLine'), s = S.session;
+    if (el) el.textContent = 'Sessione: ' + s.hands + (s.hands === 1 ? ' mano' : ' mani') + ' · saldo sessione ' + signedEur(s.net);
+  }
+  function renderFreeTab() {
+    const s = S.session;
+    $('freeBar').hidden = s.ended; $('freeSlot').hidden = s.ended; $('freeSummary').hidden = !s.ended;
+    $('freeHint').textContent = '';
+    if (s.ended) renderSessionSummary();
+    renderFreeLine();
+  }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function renderSessionSummary() {
+    const sm = sessionSummary(S.session);
+    let h = '<p class="outcome-title">Riepilogo della sessione</p><ul>' +
+      '<li>Mani giocate: <strong>' + sm.hands + '</strong></li>' +
+      '<li>Risultato: <strong>' + signedEur(sm.net) + '</strong></li>' +
+      '<li>Scelte giuste (solo decisioni non ovvie): <strong>' + (sm.pct === null ? '–' : sm.pct + '%') + '</strong>' + (sm.total ? ' (' + sm.correct + ' su ' + sm.total + ')' : '') + '</li></ul>';
+    if (!sm.errors.length) h += '<p><strong>Nessun errore</strong> in questa sessione' + (sm.hands ? ': tutte le scelte erano giuste.' : ' (non hai ancora giocato).') + '</p>';
+    else h += '<h3>Errori (' + sm.errors.length + ')</h3><p class="muted small">Tocca un errore per leggere la spiegazione.</p>' +
+      sm.errors.map(function (e) { return '<details class="sum"><summary>' + esc(e.title) + '</summary><p>' + esc(e.text) + '</p></details>'; }).join('');
+    $('freeSummaryBody').innerHTML = h;
+  }
+  $('btnEndSession').addEventListener('click', function () {
+    if (uiPhase !== 'bet' && uiPhase !== 'done') { $('freeHint').textContent = 'Finisci prima la mano in corso.'; return; }
+    S.session.ended = true; save(); renderFreeTab();
+    try { window.scrollTo(0, 0); } catch (e) { /* ok */ }
+  });
+  $('btnNewSession').addEventListener('click', function () {
+    S.session = newSession(); save();
+    if (uiPhase === 'done') toBet();
+    renderFreeTab();
+  });
+
   // ---------- scheda Saldo ----------
   function edgeFor(id) { return TABLES[id].edge; }
+  function pct2(x) { const r = Math.round(x * 100) / 100; return (r > 0 ? '+' : r < 0 ? '−' : '') + fmtNum(Math.abs(r), 2); }
   function renderStats() {
-    const a = S.stats.venezia, b = S.stats.online;
-    const hands = a.hands + b.hands, initial = a.initial + b.initial, staked = a.staked + b.staked, net = a.net + b.net;
-    const expectedEdge = initial > 0 ? (a.initial * edgeFor('venezia') + b.initial * edgeFor('online')) / initial : edgeFor(S.profile);
+    let hands = 0, initial = 0, staked = 0, net = 0, edgeW = 0;
+    TABLE_KEYS.forEach(function (k) { const t = S.stats[k]; hands += t.hands; initial += t.initial; staked += t.staked; net += t.net; edgeW += t.initial * edgeFor(k); });
+    const P = curP();
+    const expectedEdge = initial > 0 ? edgeW / initial : edgeFor(P.tableKey);
     const pctNet = initial > 0 ? net / initial * 100 : 0;
     const k = function (label, val) { return '<div class="kpi"><span class="muted">' + label + '</span><b>' + val + '</b></div>'; };
     $('kpis').innerHTML =
       k('Saldo finto', fmtEur(S.bankroll)) + k('Mani giocate', String(hands)) +
       k('Puntate iniziali', fmtEur(initial)) + k('Messi in gioco in tutto', fmtEur(staked)) +
       k('Risultato netto', signedEur(net)) + k('Il tuo risultato in % delle puntate iniziali', initial > 0 ? signed1(pctNet) + '%' : '–') +
-      k('Vantaggio del banco (gioco perfetto)', fmtNum(expectedEdge * 100, 2) + '%') + k('Scelte giuste (non ovvie)', S.score.total ? Math.round(S.score.correct / S.score.total * 100) + '%' : '–');
-    const e1 = edgeFor('venezia') * 1000, e2 = edgeFor('online') * 1000;
+      k('Vantaggio del banco (gioco perfetto)', (expectedEdge < 0 ? '−' : '') + fmtNum(Math.abs(expectedEdge) * 100, 2) + '%') + k('Scelte giuste (non ovvie)', S.score.total ? Math.round(S.score.correct / S.score.total * 100) + '%' : '–');
+    const e0 = edgeFor(P.tableKey) * 1000;
+    const E = function (key) { return pct2(edgeFor(key) * 100).replace('+', ''); };
     $('edgeBox').innerHTML =
-      '<p><strong>Anche giocando perfetto, sul lungo periodo il banco vince circa ' + fmtNum(e1, 1) + ' € ogni 1.000 € puntati con le regole di Venezia (' + fmtNum(e2, 1) + ' € con quelle online).</strong> Il "puntato" è la puntata iniziale di ogni mano.</p>' +
-      '<p>Il tuo risultato' + (initial > 0 ? ' finora è ' + signed1(pctNet) + '% delle puntate iniziali. Tu, giocando perfetto: in media −' + fmtNum(expectedEdge * 100, 2) + '%.' : ': gioca qualche mano.') +
-      ' Con poche centinaia di mani la fortuna conta molto più della strategia: il tuo risultato può essere lontanissimo dal teorico, in positivo o in negativo. Una buona strategia non fa vincere: fa perdere il meno possibile. La percentuale di scelte giuste conta solo le decisioni non ovvie (esclusi duro fino a 8, duro 17 o più, morbido 19 o più, e il 21).</p>';
+      '<p><strong>Anche giocando perfetto, sul lungo periodo ' + (e0 >= 0 ? 'il banco vince' : 'il giocatore vince') + ' circa ' + fmtNum(Math.abs(e0), 1) + ' € ogni 1.000 € puntati con le regole in uso (' + P.name + (P.surrender ? ', con resa' : ', senza resa') + ').</strong> Il "puntato" è la puntata iniziale di ogni mano.</p>' +
+      '<p class="muted">Vantaggio del banco, tutte le combinazioni: Venezia senza resa ' + E('venezia') + '% · Venezia con resa ' + E('venezia_resa') + '% · online con resa ' + E('online') + '% · online senza resa ' + E('online_noresa') + '%. A Venezia la resa non esiste davvero: l\'interruttore serve per allenarsi in casinò che la offrono.</p>' +
+      '<p>Il tuo risultato' + (initial > 0 ? ' finora è ' + signed1(pctNet) + '% delle puntate iniziali. Tu, giocando perfetto: in media ' + pct2(-expectedEdge * 100) + '%.' : ': gioca qualche mano.') +
+      ' Con poche centinaia di mani la fortuna conta molto più della strategia: il tuo risultato può essere lontanissimo dal teorico, in positivo o in negativo. Una buona strategia non fa vincere: fa perdere il meno possibile. La percentuale di scelte giuste conta solo le decisioni non ovvie (esclusi duro fino a 8, duro 17 o più, morbido 19 o più, e il 21, salvo raddoppio, divisione e resa).</p>';
     renderChart();
     $('optReminder').checked = S.reminder;
   }
@@ -1966,11 +2130,6 @@ function examLegal(P, cards) {
   // ---------- scheda Esame ----------
   const X = { filter: 'all', n: 0, total: 20, right: 0, q: null, answered: false, byKind: null, wrong: [] };
   const KIND_NAME = { hard: 'mani dure', soft: 'mani morbide', pair: 'coppie' };
-  function cellTitle(kind, key, up) {
-    const upn = up === 11 ? 'Asso' : String(up);
-    const h = kind === 'hard' ? 'Duro ' + key : kind === 'soft' ? 'Morbido ' + key + ' (A+' + (key - 11) + ')' : 'Coppia ' + (key === 11 ? 'A-A' : key + '-' + key);
-    return h + ' contro ' + upn;
-  }
   function examSetFilter(f) {
     X.filter = f;
     document.querySelectorAll('#examFilter button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === f ? 'true' : 'false'); });
@@ -1991,7 +2150,7 @@ function examLegal(P, cards) {
     X.n++;
     if (X.n > X.total) { examEnd(); return; }
     const P = curP();
-    const cell = pickCell(P, X.filter, S.errors[P.id]);
+    const cell = pickCell(P, X.filter, S.errors[P.tableKey]);
     const code = codeOf(P, cell.kind, cell.key, cell.up);
     const extra = cell.kind !== 'pair' && /^[RA]/.test(code) && Math.random() < 0.3;
     const cards = makeCards(P, cell, Math.random, extra);
@@ -2031,7 +2190,7 @@ function examLegal(P, cards) {
     const bucket = X.byKind[cell.kind]; bucket[0]++; if (!correct) bucket[1]++;
     if (!correct) X.wrong.push({ kind: cell.kind, key: cell.key, up: q.up, best: rec.action, chosen: a });
     const k = cellKey(cell.kind, cell.key, q.up);
-    const e = S.errors[P.id][k] || (S.errors[P.id][k] = [0, 0]);
+    const e = S.errors[P.tableKey][k] || (S.errors[P.tableKey][k] = [0, 0]);
     e[0]++; if (!correct) e[1]++;
     save();
     document.querySelectorAll('#qAnswers button').forEach(function (b) { b.disabled = true; if (b.dataset.a === rec.action) b.style.outline = '3px solid #2f9e57'; });
@@ -2066,7 +2225,7 @@ function examLegal(P, cards) {
   $('examNext').addEventListener('click', examNext);
   $('examAgain').addEventListener('click', function () { $('examEnd').hidden = true; $('examStart').hidden = false; refreshExamIntro(); });
   function refreshExamIntro() {
-    $('examProfile').textContent = 'Regole in uso: ' + curP().name + (S.exam.series ? ' · serie fatte: ' + S.exam.series + ', record ' + S.exam.bestRight + ' su 20' : '') + '.';
+    $('examProfile').textContent = 'Regole in uso: ' + curP().name + (curP().surrender ? ', con resa' : ', senza resa') + (S.exam.series ? ' · serie fatte: ' + S.exam.series + ', record ' + S.exam.bestRight + ' su 20' : '') + '.';
   }
 
   // ---------- scheda Tabella ----------
@@ -2075,8 +2234,8 @@ function examLegal(P, cards) {
   const PAIR_ROWS = [['2-2', 2], ['3-3', 3], ['4-4', 4], ['5-5', 5], ['6-6', 6], ['7-7', 7], ['8-8', 8], ['9-9', 9], ['10-10', 10], ['A-A', 11]];
   let selCell = null;
   function renderStrat() {
-    const P = curP(), T = TABLES[P.id].cells, errs = S.errors[P.id];
-    $('tabProfile').textContent = 'Regole: ' + P.name + '. Vantaggio del banco giocando perfetto: ' + fmtNum(TABLES[P.id].edge * 100, 2) + '%. Cambia profilo in alto.';
+    const P = curP(), T = TABLES[P.tableKey].cells, errs = S.errors[P.tableKey];
+    $('tabProfile').textContent = 'Regole: ' + P.name + (P.surrender ? ', con resa' : ', senza resa') + '. Vantaggio del banco giocando perfetto: ' + (TABLES[P.tableKey].edge < 0 ? '−' : '') + fmtNum(Math.abs(TABLES[P.tableKey].edge) * 100, 2) + '%. Cambia profilo in alto, la resa nelle opzioni della scheda Gioca.';
     const head = '<tr><th scope="col"></th>' + UP_VALUES.map(function (u) { return '<th scope="col" class="upstripe">' + (u === 11 ? 'A' : u) + '</th>'; }).join('') + '</tr>';
     function table(title, kind, rows) {
       let h = '<table class="strat"><caption>' + title + ' <span class="muted small">(carta del banco in alto)</span></caption><thead>' + head + '</thead><tbody>';
@@ -2100,14 +2259,14 @@ function examLegal(P, cards) {
       '<li><strong>Carta coperta.</strong> In Europa (Venezia) il banco prende la seconda carta solo dopo che hai giocato. In America il banco ha già due carte e, con un 10 o un Asso, controlla subito se ha blackjack.</li>' +
       '<li><strong>Blackjack del banco.</strong> In Europa, se esce dopo, perdi tutte le puntate, anche raddoppi e divisioni (nostra assunzione, il regolamento non lo dice). In America la mano finisce subito e perdi solo la puntata iniziale.</li>' +
       '<li><strong>Raddoppio.</strong> A Venezia solo con totale 11 o meno (Asso = 1; dopo una divisione solo 9, 10, 11). Online con qualsiasi prima coppia di carte.</li>' +
-      '<li><strong>Resa.</strong> A Venezia non esiste. Online c\'è la resa tardiva: come prima mossa perdi metà puntata (16 contro 9, 10, Asso; 15 contro 10).</li>' +
+      '<li><strong>Resa.</strong> A Venezia non esiste (l\'interruttore Resa nelle opzioni serve per allenarsi dove c\'è: lì, senza carta coperta, se il banco fa blackjack la resa non vale e perdi tutta la puntata). Online c\'è la resa tardiva: come prima mossa perdi metà puntata (16 contro 9, 10, Asso; 15 contro 10).</li>' +
       '<li><strong>Divisione.</strong> A Venezia solo carte dello stesso rango (Re + Donna no). Online basta lo stesso valore (Re + Donna sì).</li>' +
       '<li><strong>Effetti sulla tabella.</strong> A Venezia contro 10 e Asso: 11 non si raddoppia e 8-8 non si divide; Asso-Asso contro Asso non si divide. Online si raddoppia 11 contro 10 e si divide sempre 8-8 e Asso-Asso. Vantaggio del banco giocando perfetto: ' + e1 + '% a Venezia contro ' + e2 + '% online.</li>';
     $('cellDetail').hidden = true; selCell = null;
     renderWorst();
   }
   function renderWorst() {
-    const P = curP(), errs = S.errors[P.id];
+    const P = curP(), errs = S.errors[P.tableKey];
     const list = Object.keys(errs).map(function (k) { return { k: k, n: errs[k][0], w: errs[k][1] }; }).filter(function (x) { return x.w > 0; }).sort(function (a, b) { return b.w - a.w || b.n - a.n; }).slice(0, 5);
     const box = $('worst');
     if (!list.length) { box.hidden = true; return; }
@@ -2131,7 +2290,7 @@ function examLegal(P, cards) {
     let html = '<p class="verdict">' + cellTitle(kind, key, up) + ': ' + ACTION_NAME[ACTION_OF[code.charAt(0)]] + '</p>';
     if (alt) html += '<p><strong>Se non puoi ' + (code.charAt(0) === 'R' ? 'raddoppiare' : 'arrenderti') + ':</strong> ' + ACTION_NAME[ACTION_OF[alt]] + '.</p>';
     html += '<p>' + explainMove(P, cards, upRank, rec, L, '') + '</p>';
-    const e = S.errors[P.id][cellKey(kind, key, up)];
+    const e = S.errors[P.tableKey][cellKey(kind, key, up)];
     html += '<p class="muted">' + (e ? 'Qui hai risposto ' + e[0] + (e[0] === 1 ? ' volta' : ' volte') + ' e hai sbagliato ' + e[1] + '.' : 'Non hai ancora incontrato questa casella.') + '</p>';
     const box = $('cellDetail'); box.hidden = false; box.className = 'box'; box.innerHTML = html;
     selCell = kind + ':' + key + ':' + up;
@@ -2211,7 +2370,7 @@ function examLegal(P, cards) {
   // ---------- scheda Regole ----------
   function renderRules() {
     const P = curP(), v = P.id === 'venezia';
-    const e = fmtNum(TABLES[P.id].edge * 100, 2);
+    const e = fmtNum(TABLES[P.tableKey].edge * 100, 2);
     let h = '<p class="muted">Profilo scelto: <strong>' + P.name + '</strong>. Cambialo in alto.</p>';
     if (v) {
       h += '<ul class="rules">' +
@@ -2223,12 +2382,13 @@ function examLegal(P, cards) {
         '<li><strong>Raddoppio:</strong> solo sulle prime due carte, se il totale contando l\'Asso come 1 è al massimo 11 (quindi tutte le mani morbide da Asso+2 ad Asso+9: esempio ufficiale Asso+8). Dopo una divisione: solo con 9, 10 o 11. Una sola carta in più.</li>' +
         '<li><strong>Divisione:</strong> solo due carte dello stesso rango (Re + Re sì; Re + Donna e 10 + Re no). Fino a 4 mani (tre divisioni). Assi divisi: una carta ciascuno e niente nuova divisione; Asso + 10 dopo la divisione vale 21 normale, pagato alla pari.</li>' +
         '<li><strong>Assicurazione:</strong> quando il banco mostra un Asso, massimo metà puntata, paga 2 a 1. Con le regole senza carta coperta si risolve dopo che il banco prende la seconda carta. Se hai blackjack puoi chiedere il pagamento alla pari subito. Sono quasi sempre sconsigliati: con 6 mazzi le carte da 10 sono circa 30,9% e servirebbe più di 1 su 3.</li>' +
-        '<li><strong>Resa:</strong> a Venezia non c\'è (il bottone non compare).</li>' +
+        (P.surrender ? '<li><strong>Resa (interruttore acceso):</strong> a Venezia la resa non esiste: serve per allenarti in casinò che la offrono. Si sceglie solo come prima mossa sulle prime due carte (mai dopo una divisione). Il banco prende comunque la seconda carta: se fa blackjack la resa non vale e perdi tutta la puntata, come nei casinò europei che la offrono; altrimenti perdi metà puntata.</li>' : '<li><strong>Resa:</strong> a Venezia non c\'è (il bottone non compare; puoi accendere l\'interruttore Resa per allenarti altrove).</li>') +
         '<li><strong>Al tavolo:</strong> chi gioca da solo deve puntare su almeno due caselle (qui giochi una casella per semplicità).</li>' +
         '</ul>' +
         '<h3>Fonte e assunzioni</h3>' +
         '<p>Regolamento ufficiale del Casinò di Venezia, pubblicato dal Comune di Venezia (manuale tecnico del Black Jack).</p>' +
         '<ul class="rules"><li><strong>Assunzione nostra:</strong> il regolamento non dice cosa succede a raddoppi e divisioni se il banco fa blackjack. Abbiamo scelto il caso peggiore, comune in Europa: <strong>perdi tutte le puntate</strong>. Se al tavolo fosse diverso, cambierebbero solo poche caselle (11 contro 10 e Asso, 8-8 e A-A contro 10 e Asso).</li>' +
+        (P.surrender ? '<li><strong>Resa (interruttore acceso):</strong> se il banco fa blackjack la resa non vale e perdi tutta la puntata, come nei casinò europei che la offrono.</li>' : '') +
         '<li>Le altre scelte di Venezia (regolamento e tavoli riservati) possono cambiare: controlla sempre il regolamento esposto al tavolo.</li></ul>';
     } else {
       h += '<ul class="rules">' +
@@ -2238,21 +2398,32 @@ function examLegal(P, cards) {
         '<li><strong>Blackjack:</strong> paga 3 a 2.</li>' +
         '<li><strong>Raddoppio:</strong> su qualsiasi prima coppia di carte, anche dopo una divisione. Una sola carta in più.</li>' +
         '<li><strong>Divisione:</strong> carte dello stesso valore (anche Re + Donna), fino a 4 mani. Assi divisi: una carta ciascuno; 21 dopo la divisione paga alla pari.</li>' +
-        '<li><strong>Resa tardiva:</strong> solo come prima mossa, dopo il controllo del blackjack: perdi metà puntata.</li>' +
+        (P.surrender ? '<li><strong>Resa tardiva:</strong> solo come prima mossa, dopo il controllo del blackjack: perdi metà puntata.</li>' : '<li><strong>Resa:</strong> spenta (interruttore nelle opzioni).</li>') +
         '<li><strong>Assicurazione</strong> con Asso del banco (2 a 1, massimo metà puntata) e blackjack alla pari: sempre sconsigliati, salvo conteggio alto.</li>' +
         '</ul>' +
         '<h3>Fonte e assunzioni</h3>' +
         '<p>Sono le regole "americane" più diffuse nei casinò online e all\'estero: non quelle di un casinò preciso. Controlla sempre le regole del tavolo prima di giocare: piccole differenze cambiano la strategia.</p>';
     }
-    h += '<h3>Vantaggio del banco</h3><p>Giocando sempre la mossa giusta, il banco ha in media un vantaggio di circa <strong>' + e + '%</strong> sulle puntate iniziali: ' + fmtNum(TABLES[P.id].edge * 1000, 1) + ' € ogni 1.000 € puntati. Calcolato dal nostro motore sul valore atteso di ogni mano (6 mazzi, strategia per totale).</p>';
+    h += '<h3>Vantaggio del banco</h3><p>Giocando sempre la mossa giusta, ' + 'il banco ha in media un vantaggio di circa <strong>' + e + '%</strong> sulle puntate iniziali: ' + fmtNum(TABLES[P.tableKey].edge * 1000, 1) + ' € ogni 1.000 € puntati.' + ' Calcolato dal nostro motore sul valore atteso di ogni mano (6 mazzi, strategia per totale).</p>';
     h += '<h3>Soldi finti, scelte vere</h3><p>Qui si gioca con 1.000 € finti: serve a imparare le mosse. Nei casinò veri vale il Gioca sicuro (scheda Saldo): Telefono Verde Nazionale per le problematiche legate al gioco d\'azzardo, 800 558 822.</p>';
     $('rulesBody').innerHTML = h;
   }
 
   // ---------- schede e opzioni ----------
+  // Il tavolo è lo stesso nelle schede Gioca e Libero: si sposta nella scheda aperta.
+  function placeTable(name) {
+    const dst = name === 'libero' ? $('freeSlot') : name === 'gioca' ? $('tab-gioca') : null;
+    if (!dst || $('colMain').parentNode === dst) return;
+    dst.appendChild($('colMain')); dst.appendChild($('colSide'));
+  }
   function showTab(name) {
     TAB_NAMES.forEach(function (n) { $('tab-' + n).hidden = n !== name; });
     document.querySelectorAll('#tabs button').forEach(function (b) { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (name === 'gioca' || name === 'libero') {
+      tabMode = name; placeTable(name);
+      if (name === 'libero') { els.feedback.hidden = true; renderFreeTab(); }
+      render();
+    }
     if (name === 'saldo') renderStats();
     else if (name === 'tabella') renderStrat();
     else if (name === 'regole') renderRules();
@@ -2267,6 +2438,10 @@ function examLegal(P, cards) {
     $('profilo').value = S.profile; $('optCsm').checked = S.csm; $('optProb').checked = S.showProb; $('optCount').checked = S.showCount;
     $('optDecks').value = String(S.decks); $('optReminder').checked = S.reminder;
     $('optCsmRow').hidden = P.id !== 'venezia'; $('optDecksRow').hidden = P.id !== 'online';
+    $('optResa').checked = !!S.resa[S.profile];
+    $('optResaNote').textContent = P.id === 'venezia'
+      ? 'Al Casinò di Venezia la resa non c\'è: accendila per allenarti in casinò che la offrono. Se il banco fa blackjack la resa non vale e perdi tutta la puntata.'
+      : 'Resa tardiva: solo come prima mossa, dopo il controllo del blackjack del banco.';
     $('optCsmNote').textContent = S.csm
       ? 'Ogni mano riparte da 6 mazzi completi: contare le carte non serve. È come ai tavoli normali del casinò.'
       : 'Sabot (tavoli riservati): 6 mazzi in scarpa, si rimescola a fine mano quando restano circa un mazzo e mezzo (taglio).';
@@ -2275,6 +2450,13 @@ function examLegal(P, cards) {
     S.profile = $('profilo').value === 'online' ? 'online' : 'venezia'; save(); applySettingsUI();
     if (uiPhase === 'bet') render();
     else els.info.textContent = 'Le nuove regole valgono dalla prossima mano.';
+    if (!$('tab-tabella').hidden) renderStrat();
+    if (!$('tab-regole').hidden) renderRules();
+    if (!$('tab-esame').hidden) refreshExamIntro();
+  });
+  $('optResa').addEventListener('change', function () {
+    S.resa[S.profile] = $('optResa').checked; save(); applySettingsUI();
+    if (uiPhase === 'bet') render(); else els.info.textContent = 'La resa cambia dalla prossima mano.';
     if (!$('tab-tabella').hidden) renderStrat();
     if (!$('tab-regole').hidden) renderRules();
     if (!$('tab-esame').hidden) refreshExamIntro();

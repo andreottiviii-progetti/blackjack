@@ -20,7 +20,11 @@ const VALS = UPS;
 
 const PROFILES = {
   venezia: { id: 'venezia', hole: false, mustHitLow: true, doubleHardMax: 11, dasHard: [9, 10, 11], samePairByRank: true, surrender: false, decks: 6 },
-  online: { id: 'online', hole: true, mustHitLow: false, doubleHardMax: 99, dasHard: null, samePairByRank: false, surrender: true, decks: 6 }
+  online: { id: 'online', hole: true, mustHitLow: false, doubleHardMax: 99, dasHard: null, samePairByRank: false, surrender: true, decks: 6 },
+  // varianti con l'interruttore "Resa" al contrario
+  // Venezia + resa: resa "tardiva equivalente": il banco prende comunque la seconda carta; se fa blackjack la resa non vale e si perde tutta la puntata, altrimenti metà
+  venezia_resa: { id: 'venezia_resa', hole: false, mustHitLow: true, doubleHardMax: 11, dasHard: [9, 10, 11], samePairByRank: true, surrender: true, surrenderBJLoss: true, decks: 6 },
+  online_noresa: { id: 'online_noresa', hole: true, mustHitLow: false, doubleHardMax: 99, dasHard: null, samePairByRank: false, surrender: false, decks: 6 }
 };
 
 function deckCounts(decks) {
@@ -140,7 +144,7 @@ function firstDecisionEVs(R, up, c1, c2, n3) {
   const hit = A.hitEV(h, ace);
   const dbl = (h <= R.doubleHardMax) ? A.doubleEV(h, ace) : null;
   const spl = pair ? A.splitEV(c1) : null;
-  const sur = R.surrender ? -0.5 : null;
+  const sur = R.surrender ? (R.surrenderBJLoss ? -0.5 - 0.5 * A.pBJ : -0.5) : null; // senza carta coperta: col blackjack del banco la resa non vale
   return { ev: [stand, hit, dbl, spl, sur], pBJ: A.pBJ, hard: h, soft: ace && h + 10 <= 21, total: t };
 }
 

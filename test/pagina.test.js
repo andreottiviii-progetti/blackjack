@@ -69,3 +69,9 @@ test('esame: le domande generate sono coerenti con la strategia', () => {
     }
   }
 });
+
+test('testi della resa: nessuna assunzione vecchia, regola europea sul blackjack del banco', () => {
+  assert.ok(!/Assunzione nostra \(resa\)/.test(HTML));
+  assert.ok(!/prima che il banco abbia la seconda carta|anche se poi il banco avrebbe fatto blackjack/.test(HTML));
+  assert.match(HTML, /se il banco fa blackjack la resa non vale e perdi tutta la puntata, come nei casinò europei che la offrono/);
+});
